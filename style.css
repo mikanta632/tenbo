@@ -10,6 +10,8 @@
   --accent: #ffb300;
   --danger: #e0533c;
   --ph: 116px;                                  /* パネル群の高さ（ボタン列 + パネル） */
+  --adj-w: 52px;                                /* 点数パネルの右に置く点差ボタンの幅 */
+  --chiicha-w: 36px;                            /* 点数パネルの左に置く起家の印の幅 */
   /* 左右パネル群が縦に収まる長さ: 卓面の高さ（画面 − 上部・バー・下部 ≈ 130px）から上下パネル群と隙間を引く */
   --pw-avail: calc(var(--app-h) - 2 * var(--ph) - 154px);
   /* 上下・左右とも同じ長さにする。小さい画面では収まる長さに全員が合わせる */
@@ -189,18 +191,22 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 .pos-left   { width: var(--pw-side); left: calc(var(--ph) / 2 + 4px); transform: translate(-50%, -50%) rotate(90deg); }
 .pos-right  { width: var(--pw-side); left: calc(100% - var(--ph) / 2 - 4px); transform: translate(-50%, -50%) rotate(-90deg); }
 
-.pbtns { display: flex; gap: 8px; justify-content: center; height: 40px; }
+/* ボタン行の幅は点数パネルにそろえる（左右のブロックのぶんだけ空ける） */
+.pbtns { display: flex; gap: 8px; height: 44px; flex: none; margin: 0 calc(var(--adj-w) + 8px) 0 calc(var(--chiicha-w) + 8px); }
 .ibtn {
-  flex: 0 0 96px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25);
+  flex: 1 1 0; min-width: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25);
   background: rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center;
 }
+.ibtn svg { width: 60px; height: 22px; }
 .ibtn.on { background: var(--accent); border-color: var(--accent); }
 .ibtn.text { font-size: 18px; font-weight: 700; letter-spacing: 2px; }
 .ibtn.text.on { color: #111; }
 .ibtn:active { transform: scale(0.96); }
 
+/* 点数パネルと、その横の点差ボタン */
+.prow-outer { display: flex; gap: 8px; flex: 1; min-height: 0; }
 .panel {
-  flex: 1; background: var(--panel); border-radius: 12px; padding: 6px 10px;
+  position: relative; flex: 1; min-width: 0; background: var(--panel); border-radius: 12px; padding: 5px 10px;
   display: flex; flex-direction: column; justify-content: space-between;
   border: 2px solid transparent; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
@@ -209,24 +215,33 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 .pmeta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #ddd; white-space: nowrap; overflow: hidden; }
 .wind { font-weight: 700; font-size: 15px; color: var(--ink); }
 .panel.dealer .wind { color: var(--accent); }
-.chiicha { font-size: 11px; color: var(--muted); border: 1px solid var(--muted); border-radius: 4px; padding: 0 4px; }
+/* 起家の印。点差ボタンと同じ形でパネルの左に置く。起家でない席は透明な場所取り。
+   対局タブの座席スロット（.seat-slot.chiicha）と当たらないよう別の名前にする */
+.chiicha-mark {
+  flex: 0 0 var(--chiicha-w); align-self: stretch;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--danger); color: #fff; border-radius: 8px;
+  writing-mode: vertical-rl; font-size: 12px; font-weight: 700; letter-spacing: 1px;
+}
+.chiicha-mark.off { background: none; }
 .pname { overflow: hidden; text-overflow: ellipsis; }
 .flag { font-size: 11px; background: var(--danger); color: #fff; border-radius: 4px; padding: 1px 5px; }
 .prow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pts { font-size: 34px; font-weight: 700; color: var(--digit); font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; }
 .pts.neg { color: #ff6b57; }
 .adj {
-  background: #2a2a2a; border: 1px solid #555; border-radius: 8px; color: #ddd;
-  min-width: 48px; min-height: 36px; font-size: 14px;
+  flex: 0 0 var(--adj-w); align-self: stretch;
+  background: #2a2a2a; border: 1px solid #555; border-radius: 10px; color: #ddd;
+  display: flex; align-items: center; justify-content: center;
 }
+.adj svg { width: 26px; height: 26px; }
 
 .btn-special {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: 120px; height: 84px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.3);
-  background: rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-size: 15px;
+  background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 600; letter-spacing: 2px;
 }
-.btn-special .sub { font-size: 11px; color: var(--muted); }
 
 /* ---- シート ---- */
 .overlay {

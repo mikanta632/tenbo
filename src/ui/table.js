@@ -4,6 +4,10 @@ import { h, svg } from "./dom.js";
 import { dealerOf, canRiichi } from "../reduce.js";
 import { kyokuName, windName, fmtPoints, fmtDelta, fmtElapsed, seatPositions } from "./format.js";
 
+// 点差表示。プラスとマイナスを重ねた ± 。文字ではなく線画にして、リーチ棒の絵と調子を揃える
+const ICON_DIFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+  <path d="M12 4.5v10M7 9.5h10M7 19h10"/></svg>`;
+
 const ICON_RIICHI = `<svg viewBox="0 0 64 24" width="56" height="21" aria-hidden="true">
   <rect x="1" y="4" width="62" height="16" rx="4" fill="#f4f4f4" stroke="#999"/>
   <circle cx="32" cy="12" r="4.5" fill="#d33"/>
@@ -62,8 +66,7 @@ export function renderTable({ game, state, names, actions, diffSeat = null }) {
     h(
       "button",
       { type: "button", class: "btn-special", onclick: actions.onSpecial },
-      h("span", null, "特殊終局"),
-      h("span", { class: "sub" }, "流局など"),
+      "終局",
     ),
   );
 
@@ -129,7 +132,6 @@ function renderPanel({ position, seat, state, rule, dealer, names, actions, diff
       "div",
       { class: "pmeta" },
       h("span", { class: "wind" }, windName(seat, state.kyoku, n)),
-      seat === 0 ? h("span", { class: "chiicha" }, "起家") : null,
       h("span", { class: "pname" }, names[seat]),
       isReference ? h("span", { class: "diff-label" }, "基準") : null,
       riichiOn ? h("span", { class: "flag" }, "リーチ") : null,
@@ -141,27 +143,36 @@ function renderPanel({ position, seat, state, rule, dealer, names, actions, diff
       delta !== null
         ? h("span", { class: `pts point-diff${delta > 0 ? " ahead" : delta < 0 ? " behind" : " tied"}` }, fmtDelta(delta))
         : h("span", { class: `pts${state.points[seat] < 0 ? " neg" : ""}` }, fmtPoints(state.points[seat])),
-      h(
-        "button",
-        {
-          type: "button",
-          class: `adj${isReference ? " on" : ""}`,
-          "aria-label": "点差表示",
-          "aria-pressed": isReference ? "true" : "false",
-          onclick: (e) => {
-            e.stopPropagation();
-            actions.onDiff(seat);
-          },
-        },
-        "+/−",
-      ),
     ),
+  );
+
+  // 点差表示は点数枠の外、パネルの横に置く。枠の中に入れると点数の行の高さを押し上げ、
+  // 枠を縮めるとボタンも小さくなってしまう。外に出すとパネルの高さいっぱいの的になる
+  const diffBtn = h(
+    "button",
+    {
+      type: "button",
+      class: `adj${isReference ? " on" : ""}`,
+      "aria-label": "点差表示",
+      "aria-pressed": isReference ? "true" : "false",
+      onclick: () => actions.onDiff(seat),
+    },
+    svg(ICON_DIFF),
+  );
+
+  // 起家の印。点差ボタンと同じ形の赤いブロックをパネルの左に置く。
+  // 起家でない席にも同じ幅の透明な枠を置いて、どの席もパネルの幅をそろえる
+  const isChiicha = seat === 0;
+  const chiichaSlot = h(
+    "span",
+    { class: `chiicha-mark${isChiicha ? "" : " off"}`, "aria-hidden": isChiicha ? false : "true" },
+    isChiicha ? "起家" : "",
   );
 
   return h(
     "div",
     { class: `pgroup pos-${position}`, dataset: { seat: String(seat) } },
     h("div", { class: "pbtns" }, riichiBtn, meldBtn),
-    panel,
+    h("div", { class: "prow-outer" }, chiichaSlot, panel, diffBtn),
   );
 }
