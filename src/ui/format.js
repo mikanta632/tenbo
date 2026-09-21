@@ -120,6 +120,17 @@ export function seatPositions(bottomSeat, playerCount, emptyPosition = "left") {
   return pos;
 }
 
+/**
+ * 3人麻雀の横向き配置（§2）。端末を空席に横向きに置き、空席の対面の人が操作する。
+ * 画面はその人に正立させるので、対面の人 → bottom（0°）、その人の右手（下家）→ right、左手（上家）→ left。
+ * 反時計回りに 空席の次（left）→ その次（bottom）→ その次（right）の順。pos は seatPositions の戻り値。
+ */
+export function landscapePositions(pos, emptyPosition = "left") {
+  const i = POSITION_ORDER.indexOf(emptyPosition);
+  const at = (k) => pos[POSITION_ORDER[(i + k) % 4]];
+  return { bottom: at(2), right: at(3), left: at(1) };
+}
+
 
 /** 途中流局の種別名 */
 export const ABORTIVE_KIND_NAMES = Object.freeze({
