@@ -65,7 +65,7 @@ describe("持ち点の推移", () => {
     assert.equal((markup.match(/<polyline/g) || []).length, 4);
     assert.equal((markup.match(/<circle/g) || []).length, 4);
     const colors = [...markup.matchAll(/<polyline[^>]*stroke="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
-    assert.deepEqual(colors, ["#3987e5", "#d95926", "#199e70", "#c98500"]);
+    assert.deepEqual(colors, ["#3d6ff0", "#d95926", "#14a6c4", "#c98500"]);
     for (const name of names) assert.ok(markup.includes(`>${name}</text>`), name);
     assert.match(markup, /stroke-dasharray/, "開始点の破線");
     assert.match(markup, /aria-label="持ち点の推移。2局を終えて A /);
@@ -79,6 +79,16 @@ describe("持ち点の推移", () => {
     assert.ok(!markup.includes("<b>"));
     assert.ok(markup.includes("&lt;b&gt;&amp;"));
     assert.ok(markup.includes("とても長…"));
+  });
+
+  test("全員の持ち点が動かなくても、目盛りは整数の持ち点にする", (t) => {
+    captureSvg(t);
+    const series = [[25000, 25000, 25000, 25000], [25000, 25000, 25000, 25000]];
+    const markup = pointsChart(series, names, 25000).markup;
+    const ticks = [...markup.matchAll(/text-anchor="end"[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]);
+    assert.ok(ticks.length >= 2, `${ticks}`);
+    for (const tick of ticks) assert.match(tick, /^−?[\d,]+$/, tick);
+    assert.ok(!markup.includes("NaN"));
   });
 
   test("局末が 1 つも無い対局には出さない。あれば出す", (t) => {
