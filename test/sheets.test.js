@@ -415,6 +415,48 @@ test("和了入力: 進み具合のバーを、今の入力で通る画面の数
   assert.deepEqual(marks(), ["done", "done", "now"]);
 });
 
+test("和了入力: 上に並べた選んだ項目をタップするとその画面に戻り、選び直したら元いた画面まで進む", (t) => {
+  mockDom(t);
+  const events = [];
+  const rule = makeRule();
+  const { box } = openAgariSheet({ state: initialState(rule), rule, names: ["A", "B", "C", "D"], seat: 1, onConfirm: (ev) => events.push(ev) });
+  const crumbs = () => box.findAll((e) => e.tag === "button" && e.matches(".wz-crumb")).map((e) => e.textContent);
+  const crumb = (label) => box.find((e) => e.tag === "button" && e.matches(".wz-crumb") && e.textContent === label);
+  assert.deepEqual(crumbs(), []);
+  pickStep(box, "ロン");
+  pickStep(box, "西 C");
+  pickStep(box, "3");
+  assert.equal(stepTitle(box), "符");
+  assert.deepEqual(crumbs(), ["ロン", "Cから", "3翻"]);
+
+  // 2つ前の放銃者へ飛んで選び直すと、選び済みの翻を飛ばして符に戻る
+  crumb("Cから").handlers.click();
+  assert.equal(stepTitle(box), "放銃者");
+  assert.deepEqual(crumbs(), ["ロン"]);
+  pickStep(box, "北 D");
+  assert.equal(stepTitle(box), "符");
+  assert.deepEqual(crumbs(), ["ロン", "Dから", "3翻"]);
+
+  // ツモに変えると放銃者の画面は無くなり、やはり符に戻る
+  crumb("ロン").handlers.click();
+  pickStep(box, "ツモ");
+  assert.equal(stepTitle(box), "符");
+  assert.deepEqual(crumbs(), ["ツモ", "3翻"]);
+
+  // 「戻る」は直前に居た画面へ
+  button(box, "戻る").handlers.click();
+  assert.equal(stepTitle(box), "ツモ／ロン");
+
+  // 確認画面では経過を出さない（項目の一覧から戻れる）
+  pickStep(box, "ツモ");
+  pickStep(box, "30");
+  assert.equal(stepTitle(box), "確認");
+  assert.deepEqual(crumbs(), []);
+  button(box, "確定").handlers.click();
+  assert.deepEqual(events[0].winners[0], { who: 1, han: 3, fu: 30, yakumanCount: 0, sekinin: null, chips: 0 });
+  assert.equal(events[0].tsumo, true);
+});
+
 import { openImportMapping } from "../src/ui/sheets.js";
 
 test("マージの名前の対応: 揃える先を選び、名前がかぶる人だけ名前の欄を出し、誤りがあれば確定できない", (t) => {

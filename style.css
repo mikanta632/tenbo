@@ -374,14 +374,21 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 /* 和了入力（§8.3）: 1画面に1項目。選択肢を大きく出す */
 .choice.grid1 { display: grid; grid-template-columns: 1fr; }
 .wizard-body { display: flex; flex-direction: column; padding-bottom: 12px; }
-.wz-nav { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 0 2px; }
-.wz-back { flex: none; min-height: 36px; padding: 6px 12px; }
+.wz-nav { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; margin: 0 0 2px; }
+.wz-back { flex: none; min-height: 44px; padding: 6px 16px 6px 12px; font-size: 16px; font-weight: 700; }
+.wz-back::before { content: "‹"; margin-right: 4px; font-size: 20px; line-height: 1; }
 /* 和了入力の進み具合。選んだ画面は金、今の画面は薄い金、まだの画面は暗く */
 .wz-progress { display: flex; gap: 6px; margin: 6px 0 8px; }
 .wz-step { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12); }
 .wz-step.done { background: var(--accent); }
 .wz-step.now { background: #ffe3a0; }
-.wz-crumbs { flex: 1; min-width: 0; font-size: 15px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz-crumbs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+/* 選んだ項目。タップでその画面に戻る */
+.wz-crumb {
+  min-height: 44px; padding: 4px 12px; border-radius: 10px; font-size: 16px; font-weight: 700; white-space: nowrap;
+  border: 1px solid rgba(255,191,36,0.45); background: rgba(255,191,36,0.08); color: #ffe3a0;
+}
+.wz-crumb:active { background: rgba(255,191,36,0.2); }
 .wz-title { font-size: 14px; color: var(--muted); margin: 4px 0 6px; }
 .wz-grid { gap: 6px; }
 .wz-grid .chip { min-height: 48px; font-size: 18px; font-weight: 700; }
@@ -411,6 +418,7 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
   .wizard-body .who-line { font-size: 16px; margin: 0; }
   .wz-grid .chip { min-height: 44px; }
   .wz-item { min-height: 36px; }
+  .wz-back, .wz-crumb { min-height: 40px; }
   .wz-side .preview .prow-line { padding: 0; font-size: 14px; }
 }
 
@@ -421,6 +429,7 @@ body.app-landscape .sheet.fixed { height: calc(var(--app-h) - 8px); }
 body.app-landscape .sheet.fixed .sheet-head { padding: 4px 16px 0; }
 body.app-landscape .wizard-body .who-line { font-size: 16px; margin: 0; }
 body.app-landscape .wz-nav { min-height: 40px; margin: 0; }
+body.app-landscape .wz-back, body.app-landscape .wz-crumb { min-height: 40px; }
 body.app-landscape .wz-title { margin: 2px 0 6px; }
 body.app-landscape .wz-grid .chip { white-space: nowrap; }
 body.app-landscape .wz-grid .chip { min-height: 44px; }
