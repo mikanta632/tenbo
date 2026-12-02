@@ -14,7 +14,7 @@
   --adj-w: 52px;                                /* 点数パネルの右に置く点差ボタンの幅 */
   --chiicha-w: 36px;                            /* 点数パネルの左に置く起家の印の幅 */
   /* 左右パネル群が縦に収まる長さ: 卓面の高さ（画面 − 上部・バー・下部 ≈ 130px）から上下パネル群と隙間を引く */
-  --pw-avail: calc(var(--app-h) - 2 * var(--ph) - 154px);
+  --pw-avail: calc(var(--app-h) - 2 * var(--ph) - 154px - var(--top-gap));
   /* 上下・左右とも同じ長さにする。小さい画面では収まる長さに全員が合わせる */
   --pw: min(340px, calc(100vw - 16px), var(--pw-avail));
   --pw-side: var(--pw);
@@ -28,7 +28,12 @@
   --sar: var(--env-sar);
   --sab: var(--env-sab);
   --sal: var(--env-sal);
+  /* 上端の余白。縦向きで中身を回さないときだけ、セーフエリアの下にさらに空ける。
+     iOS はステータスバーの下側をぼかすので、セーフエリアぴったりに置くと見出しやボタンがぼやける */
+  --top-gap: 0px;
+  --top: calc(var(--sat) + var(--top-gap));
 }
+@media (orientation: portrait) { :root { --top-gap: 16px; } }
 
 /* touch-action: manipulation でダブルタップ拡大を止める（iOS は user-scalable=no を無視する） */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -37,6 +42,8 @@ html, body { margin: 0; height: 100%; }
 body.rotated {
   position: fixed; left: 50%; top: 50%; transform-origin: center center; overflow: auto;
   -webkit-overflow-scrolling: touch;
+  --top-gap: 0px;
+  --top: calc(var(--sat) + var(--top-gap));
 }
 /* 縦向きの高さは CSS に任せる（dvh が使えれば iOS のツールバー分も追従する）。横向き時だけ JS が上書きする */
 :root { --app-h: 100vh; --app-w: 100vw; }
@@ -56,7 +63,7 @@ button:disabled { opacity: 0.4; }
 
 
 /* ---- 開始画面 ---- */
-.start-screen { padding: calc(12px + var(--sat)) 14px calc(20px + var(--sab)); max-width: 480px; margin: 0 auto; }
+.start-screen { padding: calc(12px + var(--top)) 14px calc(20px + var(--sab)); max-width: 480px; margin: 0 auto; }
 .start-screen h1 { font-size: 20px; margin: 8px 0 14px; }
 .start-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .start-nav { display: flex; gap: 6px; }
@@ -169,7 +176,7 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 /* ---- 対局画面 ---- */
 .table-screen {
   display: flex; flex-direction: column; height: var(--app-h);
-  padding-top: var(--sat); padding-bottom: var(--sab);
+  padding-top: var(--top); padding-bottom: var(--sab);
   /* 卓の中央を少し明るくして、緑の面に奥行きを出す */
   background: radial-gradient(ellipse 85% 60% at 50% 54%, #17603f 0%, var(--felt) 58%, var(--felt-dark) 100%);
 }
@@ -200,7 +207,7 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 .table-screen.landscape {
   --edge-h: 48px;
   /* 卓面の高さ（画面 − セーフエリア − 奥の行）。左右のパネル群はこれに収める */
-  --felt-h: calc(var(--app-h) - var(--sat) - var(--sab) - var(--edge-h));
+  --felt-h: calc(var(--app-h) - var(--top) - var(--sab) - var(--edge-h));
   --pw: min(340px, calc(var(--app-w) - var(--sal) - var(--sar) - 2 * (var(--ph) + 8px) - 16px));
   --pw-side: min(340px, calc(var(--felt-h) - 8px));
   padding-left: var(--sal); padding-right: var(--sar);
@@ -452,7 +459,7 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 .menu-item.danger { color: #ff9d8c; }
 
 /* ログ画面 */
-.log-screen { min-height: var(--app-h); padding-top: var(--sat); padding-bottom: calc(16px + var(--sab)); }
+.log-screen { min-height: var(--app-h); padding-top: var(--top); padding-bottom: calc(16px + var(--sab)); }
 .log-top { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
 .log-title { flex: 1; font-size: 17px; font-weight: 600; }
 .log-count { font-size: 13px; color: var(--muted); }
@@ -476,7 +483,7 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 .log-hint { padding: 0 12px; }
 
 /* 結果画面・成績画面 */
-.plain-screen { min-height: var(--app-h); padding: var(--sat) 12px calc(20px + var(--sab)); max-width: 520px; margin: 0 auto; }
+.plain-screen { min-height: var(--app-h); padding: var(--top) 12px calc(20px + var(--sab)); max-width: 520px; margin: 0 auto; }
 .plain-top { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
 .plain-title { flex: 1; font-size: 17px; font-weight: 600; }
 /* タブ（対局・設定・戦績・その他）の見出しは大きく。結果やログの見出しは日時が付いて長いので今のまま */
