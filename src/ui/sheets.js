@@ -333,7 +333,8 @@ const STEP_TITLES = {
  * 和了入力シート。seat の和了を入力する。initial に既存の agari イベントを渡せる。
  * 1画面に1項目（ツモ／ロン → 放銃者 → 翻 → 符 → 確認）を出し、選んだら自動で次へ進む。
  * 満貫以上・関西式は符を、ツモは放銃者を飛ばす。役満は符の代わりに 数 → 包 → 責任分。
- * 確認画面の各項目をタップするとその画面に戻り、選び直すと確認に戻る（選び直しで新しく要るようになった画面は通る）。
+ * 上の経過（選んだ項目）と確認画面の各項目をタップするとその画面に戻る。選び直したら、まだ選んでいない画面か
+ * 確認画面まで進む（選び直しで新しく要るようになった画面は通る）。
  * initial があれば確認画面から開く。selectSeat が真なら「和了者」の項目を出し、和了者を変えられる（ログからの編集・挿入用）。
  */
 export function openAgariSheet({ state, rule, names, seat, onConfirm, initial = null, selectSeat = false }) {
@@ -373,7 +374,6 @@ export function openAgariSheet({ state, rule, names, seat, onConfirm, initial = 
     "confirm",
   ];
   let step = initial ? "confirm" : "form";
-  let reviewing = !!initial; // 確認画面まで来たか（以後の選び直しは確認へ戻る）
   const history = [];
   // 選んだ画面。まだ選んでいない画面では既定値を塗らない（選んだように見せない）
   const chosen = new Set(initial ? steps() : []);
@@ -383,7 +383,10 @@ export function openAgariSheet({ state, rule, names, seat, onConfirm, initial = 
     step = next;
     render();
   };
-  /** 選んだら次へ。最初は順に進み、確認画面から直しているときは新しく要るようになった画面か未入力の画面だけを通る */
+  /**
+   * 選んだら次へ。まだ選んでいない画面か、選び直しで新しく要るようになった画面か、確認画面まで進む。
+   * 最初は順に進む。戻って選び直したときは、選び済みの画面を飛ばして元いたところへ戻る
+   */
   const choose = (mutate) => (v) => {
     const before = steps();
     chosen.add(step);
@@ -391,7 +394,7 @@ export function openAgariSheet({ state, rule, names, seat, onConfirm, initial = 
     normalize();
     const list = steps();
     const rest = list.slice(list.indexOf(step) + 1);
-    go(reviewing ? rest.find((k) => k === "confirm" || !before.includes(k) || (k === "from" && f.from === null)) : rest[0]);
+    go(rest.find((k) => k === "confirm" || !chosen.has(k) || !before.includes(k) || (k === "from" && f.from === null)));
   };
   const back = () => {
     step = history.pop();
@@ -484,16 +487,19 @@ export function openAgariSheet({ state, rule, names, seat, onConfirm, initial = 
   }
 
   function render() {
-    if (step === "confirm") reviewing = true;
     clear(body);
     const list = steps();
-    // ここまでに選んだもの（確認画面では全部）を上に並べる
-    const passed = step === "confirm" ? list.filter((k) => k !== "confirm") : list.slice(0, list.indexOf(step));
+    // ここまでに選んだものを上に並べる。タップするとその画面に戻る（確認画面は項目の一覧から戻れるので出さない）
+    const passed = step === "confirm" ? [] : list.slice(0, list.indexOf(step));
     const nav = h(
       "div",
       { class: "wz-nav" },
       history.length ? h("button", { type: "button", class: "btn-flat wz-back", onclick: back }, "戻る") : null,
-      h("div", { class: "wz-crumbs" }, passed.map(valueOf).join("・")),
+      h(
+        "div",
+        { class: "wz-crumbs" },
+        passed.map((k) => h("button", { type: "button", class: "wz-crumb", onclick: () => go(k) }, valueOf(k))),
+      ),
     );
     // 進み具合。今の入力で通る画面の数で区切る（選び直しで通る画面が変われば区切りも変わる）。
     // ツモ／ロンを選ぶ前は既定のツモに寄せず、放銃者の画面も数える（ロンを選んで区切りが増えないように）
