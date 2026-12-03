@@ -116,7 +116,7 @@ export function renderStats(props) {
       }, label))),
     );
 
-    // 選択バーは常に出す。左のボタンは「すべて選択」と「選択解除」を状態で入れ替える
+    // 選択バーは常に出す。1つでも選んでいれば「N対局を選択中」と、選択をすべて外す「選択解除」を出す
     if (shown.length > 0) {
       const allPicked = shown.every((g) => selected.has(g.id));
       const unsettled = shown.filter((g) => g.unsettled);
@@ -124,7 +124,14 @@ export function renderStats(props) {
         h(
           "section",
           { class: "card select-bar" },
-          selected.size > 0 ? h("div", { class: "summary" }, `${selected.size}対局を選択中`) : null,
+          selected.size > 0
+            ? h(
+                "div",
+                { class: "select-status" },
+                h("span", { class: "summary" }, `${selected.size}対局を選択中`),
+                h("button", { type: "button", class: "btn-secondary small", onclick: () => { selected.clear(); render(); } }, "選択解除"),
+              )
+            : null,
           h(
             "div",
             { class: "sheet-actions three" },
@@ -133,13 +140,13 @@ export function renderStats(props) {
               {
                 type: "button",
                 class: "btn-secondary",
+                disabled: allPicked,
                 onclick: () => {
-                  if (allPicked) selected.clear();
-                  else for (const g of shown) selected.add(g.id);
+                  for (const g of shown) selected.add(g.id);
                   render();
                 },
               },
-              allPicked ? "選択解除" : "すべて選択",
+              "すべて選択",
             ),
             // 選択を表示中の未精算の対局だけに置き換える（§8.5）
             h(
