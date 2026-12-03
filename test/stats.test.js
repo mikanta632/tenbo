@@ -252,6 +252,19 @@ describe("combineGames", () => {
     assert.deepEqual(net, players.map((p) => p.yen));
   });
 
+  test("範囲の成績として順位ごとの回数・有効局・和了・放銃・リーチ・副露・最高打点を合算する", () => {
+    // g1: 親の a が b から 12000（満貫）、c がリーチして d から 2600（2翻40符）。順位は a・c・d・b
+    const g1 = game("g1", ["a", "b", "c", "d"], ron(0, 1, 5, 0), riichi(2), ron(2, 3, 2, 40), { t: "end" });
+    // g2（席替え）: a が副露してから c に放銃（3900）。d のチョンボの局は数えない。順位は c・b・a・d
+    const g2 = game("g2", ["b", "a", "d", "c"], meld(1), ron(3, 1, 3, 30), riichi(0), chombo(2), { t: "end" });
+    const byId = Object.fromEntries(combineGames([g1, g2]).players.map((p) => [p.playerId, p]));
+    const pick = (p) => ({ rankDist: p.rankDist, effective: p.effective, agari: p.agari, houju: p.houju, riichi: p.riichi, meld: p.meld, maxAgari: p.maxAgari });
+    assert.deepEqual(pick(byId.a), { rankDist: [1, 0, 1, 0], effective: 3, agari: 1, houju: 1, riichi: 0, meld: 1, maxAgari: 12000 });
+    assert.deepEqual(pick(byId.b), { rankDist: [0, 1, 0, 1], effective: 3, agari: 0, houju: 1, riichi: 0, meld: 0, maxAgari: null });
+    assert.deepEqual(pick(byId.c), { rankDist: [1, 1, 0, 0], effective: 3, agari: 2, houju: 0, riichi: 1, meld: 0, maxAgari: 3900 });
+    assert.deepEqual(pick(byId.d), { rankDist: [0, 0, 1, 1], effective: 3, agari: 0, houju: 1, riichi: 0, meld: 0, maxAgari: null });
+  });
+
   test("対局が無ければ空", () => {
     assert.deepEqual(combineGames([]), { players: [], transfers: [] });
   });

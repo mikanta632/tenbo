@@ -504,3 +504,36 @@ test("まとめて精算は未精算の対局があるときだけ「精算済�
   button(some.box, "精算済みにする（2対局）").handlers.click();
   assert.equal(marked, 1);
 });
+
+test("まとめて精算は範囲の順位・成績と最高打点を出す", (t) => {
+  mockDom(t);
+  const base = { games: 2, pt: 0, yen: 0, effective: 12, rankDist: [0, 0, 0, 0], agari: 0, houju: 0, riichi: 0, meld: 0, maxAgari: null };
+  const players = [
+    { ...base, name: "A", rankDist: [1, 1, 0, 0], agari: 3, riichi: 2, maxAgari: 12000 },
+    { ...base, name: "B", rankDist: [1, 0, 0, 1], houju: 2, meld: 4, maxAgari: 12000 },
+    { ...base, name: "C", rankDist: [0, 1, 1, 0] },
+    { ...base, name: "D", rankDist: [0, 0, 1, 1] },
+  ];
+  const cells = (table, i) => table.find((el) => el.tag === "tbody").findAll((el) => el.tag === "tr")[i].findAll((el) => el.tag === "td").map((el) => el.textContent);
+  const heads = (table) => table.find((el) => el.tag === "thead").findAll((el) => el.tag === "th").map((el) => el.textContent);
+  const tableOf = (sheet, cls) => sheet.box.find((el) => el.tag === "table" && el.className.split(" ").includes(cls));
+  const sheet = openCombinedSettlement({ count: 2, players, transfers: [] });
+  const titles = sheet.box.findAll((el) => el.className === "summary").map((el) => el.textContent);
+  assert.ok(titles.includes("成績（12局）"));
+  const ranks = tableOf(sheet, "range-ranks");
+  assert.deepEqual(heads(ranks), ["名前", "1位", "2位", "3位", "4位"]);
+  assert.deepEqual(cells(ranks, 1), ["B", "1", "0", "0", "1"]);
+  const stats = tableOf(sheet, "range-stats");
+  assert.deepEqual(heads(stats), ["名前", "和了", "放銃", "リーチ", "副露"]);
+  assert.deepEqual(cells(stats, 0), ["A", "3", "0", "2", "0"]);
+  assert.deepEqual(cells(stats, 1), ["B", "0", "2", "0", "4"]);
+  // 同点の最高打点は名前を並べる
+  assert.ok(sheet.box.find((el) => el.textContent === "最高打点 A・B"));
+  sheet.close();
+  // 3人麻雀だけ（4位が無い）なら 4位の列を出さない。和了が無ければ最高打点を出さず、局数が揃わなければ見出しに局数を書かない
+  const three = [{ ...base, name: "A", rankDist: [1, 0, 0, 0] }, { ...base, name: "B", rankDist: [0, 1, 0, 0], effective: 8 }, { ...base, name: "C", rankDist: [0, 0, 1, 0] }];
+  const none = openCombinedSettlement({ count: 1, players: three, transfers: [] });
+  assert.deepEqual(heads(tableOf(none, "range-ranks")), ["名前", "1位", "2位", "3位"]);
+  assert.equal(none.box.find((el) => el.tag === "span" && /最高打点/.test(el.textContent || "")), undefined);
+  assert.ok(none.box.findAll((el) => el.className === "summary").some((el) => el.textContent === "成績"));
+});

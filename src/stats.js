@@ -52,6 +52,8 @@ export function gameStats(game) {
     // チップ収支（枚）。チップ無しルールや古い精算では 0
     chipSum: (settlement.chips && settlement.chips[i]) || 0,
     ...Object.fromEntries(COUNTERS.filter((k) => k !== "tobi" && k !== "chipSum").map((k) => [k, 0])),
+    // 1回の和了で得た点（deltas[who]）の最大。和了が無ければ null（まとめて精算の成績で使う）
+    maxAgari: null,
   }));
 
   for (const g of kyokuGroups(events)) {
@@ -94,6 +96,7 @@ export function gameStats(game) {
         const amount = end.deltas ? end.deltas[w.who] : 0;
         s.agari++;
         s.agariSum += amount;
+        s.maxAgari = s.maxAgari === null ? amount : Math.max(s.maxAgari, amount);
         if (end.tsumo) s.tsumoAgari++;
         if (riichi.has(w.who)) {
           s.riichiAgari++;
@@ -179,20 +182,32 @@ export function playerGames(games, playerId) {
 /**
  * 選んだ複数の対局の収支をプレイヤーごとに合算し、支払い経路を作る（§8.5）。
  * 人数の違う対局（4人と3人）を混ぜてもよい。返り値:
- *   { players: [{ playerId, games, points, pt, yen }], transfers: [{ from, to, amount }] }
+ *   { players: [{ playerId, games, points, pt, yen, chips,
+ *                 rankDist, effective, agari, houju, riichi, meld, maxAgari }], transfers: [{ from, to, amount }] }
+ * rankDist は順位ごとの回数（settlement.ranks。同点は起家に近い方が上。3人麻雀だけなら [3] は 0）、effective 以下は gameStats の値の合計、
+ * maxAgari は 1回の和了の最高点（和了が無ければ null）。
  * players は収支の多い順。transfers の from / to は players の添字で、卓外は null。
  */
 export function combineGames(games) {
   const map = new Map();
   for (const game of games) {
     for (const s of gameStats(game).seats) {
-      if (!map.has(s.playerId)) map.set(s.playerId, { playerId: s.playerId, games: 0, points: 0, pt: 0, yen: 0, chips: 0 });
+      if (!map.has(s.playerId)) {
+        map.set(s.playerId, {
+          playerId: s.playerId, games: 0, points: 0, pt: 0, yen: 0, chips: 0,
+          rankDist: [0, 0, 0, 0], effective: 0, agari: 0, houju: 0, riichi: 0, meld: 0, maxAgari: null,
+        });
+      }
       const a = map.get(s.playerId);
       a.games++;
       a.points += s.points;
       a.pt += s.pt;
       a.yen += s.yen;
       a.chips += s.chipSum;
+      // 範囲の成績（§8.5）
+      a.rankDist[s.rank]++;
+      for (const key of ["effective", "agari", "houju", "riichi", "meld"]) a[key] += s[key];
+      if (s.maxAgari !== null) a.maxAgari = a.maxAgari === null ? s.maxAgari : Math.max(a.maxAgari, s.maxAgari);
     }
   }
   const players = [...map.values()].sort((a, b) => b.yen - a.yen);
