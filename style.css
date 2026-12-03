@@ -531,7 +531,8 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 .game-rtable td.rank, .game-rtable th:first-child { width: 3.5em; }
 .game-rtable td.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 6em; }
 .stats-screen .choice { margin-bottom: 14px; }
-.select-bar .summary { margin: 0 0 8px; }
+.select-bar .select-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.select-bar .summary { margin: 0; }
 .select-bar .sheet-actions { margin-top: 0; }
 .game-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 0 8px; flex-wrap: wrap; }
 .game-day b { font-size: 14px; }
