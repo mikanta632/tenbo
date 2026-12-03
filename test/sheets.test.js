@@ -504,3 +504,28 @@ test("まとめて精算は未精算の対局があるときだけ「精算済�
   button(some.box, "精算済みにする（2対局）").handlers.click();
   assert.equal(marked, 1);
 });
+
+test("まとめて精算は範囲の成績と最高打点を出す", (t) => {
+  mockDom(t);
+  const base = { games: 2, pt: 0, yen: 0, effective: 12, top: 1, agari: 0, houju: 0, riichi: 0, meld: 0, maxAgari: null };
+  const players = [
+    { ...base, name: "A", agari: 3, riichi: 2, maxAgari: 12000 },
+    { ...base, name: "B", houju: 2, meld: 4, maxAgari: 12000 },
+    { ...base, name: "C", top: 0 },
+  ];
+  const sheet = openCombinedSettlement({ count: 2, players, transfers: [] });
+  const titles = sheet.box.findAll((el) => el.className === "summary").map((el) => el.textContent);
+  assert.ok(titles.includes("成績（12局）"));
+  const table = sheet.box.find((el) => el.tag === "table" && /range-stats/.test(el.className));
+  assert.deepEqual(table.find((el) => el.tag === "thead").findAll((el) => el.tag === "th").map((el) => el.textContent), ["名前", "トップ", "和了", "放銃", "リーチ", "副露"]);
+  const rows = table.find((el) => el.tag === "tbody").findAll((el) => el.tag === "tr");
+  assert.deepEqual(rows[0].findAll((el) => el.tag === "td").map((el) => el.textContent), ["A", "1", "3", "0", "2", "0"]);
+  assert.deepEqual(rows[1].findAll((el) => el.tag === "td").map((el) => el.textContent), ["B", "1", "0", "2", "0", "4"]);
+  // 同点の最高打点は名前を並べる
+  assert.ok(sheet.box.find((el) => el.textContent === "最高打点 A・B"));
+  sheet.close();
+  // 和了が無ければ最高打点を出さず、局数が揃わなければ見出しに局数を書かない
+  const none = openCombinedSettlement({ count: 2, players: [{ ...base, name: "A" }, { ...base, name: "B", effective: 8 }], transfers: [] });
+  assert.equal(none.box.find((el) => /最高打点/.test(el.textContent || "") && el.tag === "span"), undefined);
+  assert.ok(none.box.findAll((el) => el.className === "summary").some((el) => el.textContent === "成績"));
+});

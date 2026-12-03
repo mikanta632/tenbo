@@ -1174,7 +1174,8 @@ export function openConfirm({ title, message, okLabel = "OK", onOk }) {
 
 /**
  * 選んだ対局をまとめた収支と支払い（§8.5）。
- * props: { count, players: [{ name, games, pt, yen }], transfers: [{from,to,amount}], unsettledCount, onMarkSettled }
+ * props: { count, players: [{ name, games, pt, yen, chips, top, effective, agari, houju, riichi, meld, maxAgari }],
+ *          transfers: [{from,to,amount}], unsettledCount, onMarkSettled }
  * transfers の from / to は players の添字。null は卓外。
  * unsettledCount が 1 以上なら「精算済みにする」を出し、押すと onMarkSettled を呼ぶ。
  */
@@ -1207,11 +1208,42 @@ export function openCombinedSettlement({ count, players, transfers, unsettledCou
     transfers.length
       ? transfers.map((t) => h("div", { class: "transfer" }, h("span", null, `${label(t.from)} → ${label(t.to)}`), h("span", { class: "amt" }, `${t.amount.toLocaleString("ja-JP")}円`)))
       : h("div", { class: "hint" }, "支払いはありません"),
+    rangeStats(players),
     unsettledCount > 0 && onMarkSettled
       ? h("div", { class: "sheet-actions" }, h("button", { type: "button", class: "btn-primary", onclick: () => onMarkSettled() }, `精算済みにする（${unsettledCount}対局）`))
       : null,
   );
   return openSheet({ title: `まとめて精算（${count}対局）`, body });
+}
+
+/**
+ * まとめて精算の範囲の成績（§8.5）。players の並び（収支の多い順）のまま
+ * トップ・和了・放銃・リーチ・副露の回数を出し、その下に最高打点を出す。
+ * 成績の項目を持たない players（top が無い）なら何も出さない。
+ */
+function rangeStats(players) {
+  if (players.length === 0 || players.some((p) => p.top === undefined)) return null;
+  const kyoku = new Set(players.map((p) => p.effective));
+  const title = kyoku.size === 1 ? `成績（${[...kyoku][0]}局）` : "成績";
+  const cols = [["トップ", "top"], ["和了", "agari"], ["放銃", "houju"], ["リーチ", "riichi"], ["副露", "meld"]];
+  const best = Math.max(...players.map((p) => p.maxAgari ?? -Infinity));
+  const bestNames = players.filter((p) => p.maxAgari === best).map((p) => p.name);
+  return [
+    h("div", { class: "summary" }, title),
+    h(
+      "table",
+      { class: "rtable range-stats" },
+      h("thead", null, h("tr", null, h("th", null, "名前"), cols.map(([label]) => h("th", null, label)))),
+      h(
+        "tbody",
+        null,
+        players.map((p) => h("tr", null, h("td", { class: "name" }, p.name), cols.map(([, key]) => h("td", null, String(p[key]))))),
+      ),
+    ),
+    best > -Infinity
+      ? h("div", { class: "transfer" }, h("span", null, `最高打点 ${bestNames.join("・")}`), h("span", { class: "amt" }, `${fmtPoints(best)}点`))
+      : null,
+  ];
 }
 
 /** 選択肢だけのシート（ログ画面の行操作など）。items: [{ label, sub?, onPick, danger? }] */
