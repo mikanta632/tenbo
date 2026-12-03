@@ -543,6 +543,7 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 
 .transfer { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 15px; }
 .transfer .amt { font-weight: 700; color: var(--digit); font-variant-numeric: tabular-nums; }
+.rtable.range-stats { margin-top: 12px; }
 .kv { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; color: var(--muted); }
 .kv b { color: var(--ink); font-weight: 600; }
 .kv b.warn { color: var(--accent); }

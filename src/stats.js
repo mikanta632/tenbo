@@ -183,8 +183,8 @@ export function playerGames(games, playerId) {
  * 選んだ複数の対局の収支をプレイヤーごとに合算し、支払い経路を作る（§8.5）。
  * 人数の違う対局（4人と3人）を混ぜてもよい。返り値:
  *   { players: [{ playerId, games, points, pt, yen, chips,
- *                 top, effective, agari, houju, riichi, meld, maxAgari }], transfers: [{ from, to, amount }] }
- * top はトップの回数（settlement.ranks が 0 の対局。同点は起家に近い方が上）、effective 以下は gameStats の値の合計、
+ *                 rankDist, effective, agari, houju, riichi, meld, maxAgari }], transfers: [{ from, to, amount }] }
+ * rankDist は順位ごとの回数（settlement.ranks。同点は起家に近い方が上。3人麻雀だけなら [3] は 0）、effective 以下は gameStats の値の合計、
  * maxAgari は 1回の和了の最高点（和了が無ければ null）。
  * players は収支の多い順。transfers の from / to は players の添字で、卓外は null。
  */
@@ -195,7 +195,7 @@ export function combineGames(games) {
       if (!map.has(s.playerId)) {
         map.set(s.playerId, {
           playerId: s.playerId, games: 0, points: 0, pt: 0, yen: 0, chips: 0,
-          top: 0, effective: 0, agari: 0, houju: 0, riichi: 0, meld: 0, maxAgari: null,
+          rankDist: [0, 0, 0, 0], effective: 0, agari: 0, houju: 0, riichi: 0, meld: 0, maxAgari: null,
         });
       }
       const a = map.get(s.playerId);
@@ -205,7 +205,7 @@ export function combineGames(games) {
       a.yen += s.yen;
       a.chips += s.chipSum;
       // 範囲の成績（§8.5）
-      if (s.rank === 0) a.top++;
+      a.rankDist[s.rank]++;
       for (const key of ["effective", "agari", "houju", "riichi", "meld"]) a[key] += s[key];
       if (s.maxAgari !== null) a.maxAgari = a.maxAgari === null ? s.maxAgari : Math.max(a.maxAgari, s.maxAgari);
     }

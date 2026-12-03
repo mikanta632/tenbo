@@ -1174,7 +1174,7 @@ export function openConfirm({ title, message, okLabel = "OK", onOk }) {
 
 /**
  * 選んだ対局をまとめた収支と支払い（§8.5）。
- * props: { count, players: [{ name, games, pt, yen, chips, top, effective, agari, houju, riichi, meld, maxAgari }],
+ * props: { count, players: [{ name, games, pt, yen, chips, rankDist, effective, agari, houju, riichi, meld, maxAgari }],
  *          transfers: [{from,to,amount}], unsettledCount, onMarkSettled }
  * transfers の from / to は players の添字。null は卓外。
  * unsettledCount が 1 以上なら「精算済みにする」を出し、押すと onMarkSettled を呼ぶ。
@@ -1218,28 +1218,34 @@ export function openCombinedSettlement({ count, players, transfers, unsettledCou
 
 /**
  * まとめて精算の範囲の成績（§8.5）。players の並び（収支の多い順）のまま
- * トップ・和了・放銃・リーチ・副露の回数を出し、その下に最高打点を出す。
- * 成績の項目を持たない players（top が無い）なら何も出さない。
+ * 順位ごとの回数の表と、和了・放銃・リーチ・副露の回数の表を出し、その下に最高打点を出す。
+ * 4位の列は誰かが 4位を取ったとき（4人麻雀の対局を含むとき）だけ出す。
+ * 成績の項目を持たない players（rankDist が無い）なら何も出さない。
  */
 function rangeStats(players) {
-  if (players.length === 0 || players.some((p) => p.top === undefined)) return null;
+  if (players.length === 0 || players.some((p) => !p.rankDist)) return null;
   const kyoku = new Set(players.map((p) => p.effective));
   const title = kyoku.size === 1 ? `成績（${[...kyoku][0]}局）` : "成績";
-  const cols = [["トップ", "top"], ["和了", "agari"], ["放銃", "houju"], ["リーチ", "riichi"], ["副露", "meld"]];
-  const best = Math.max(...players.map((p) => p.maxAgari ?? -Infinity));
-  const bestNames = players.filter((p) => p.maxAgari === best).map((p) => p.name);
-  return [
-    h("div", { class: "summary" }, title),
+  const ranks = players.some((p) => p.rankDist[3] > 0) ? 4 : 3;
+  const rankCols = Array.from({ length: ranks }, (_, r) => [`${r + 1}位`, (p) => p.rankDist[r]]);
+  const kyokuCols = [["和了", "agari"], ["放銃", "houju"], ["リーチ", "riichi"], ["副露", "meld"]].map(([label, key]) => [label, (p) => p[key]]);
+  const table = (cls, cols) =>
     h(
       "table",
-      { class: "rtable range-stats" },
+      { class: `rtable ${cls}` },
       h("thead", null, h("tr", null, h("th", null, "名前"), cols.map(([label]) => h("th", null, label)))),
       h(
         "tbody",
         null,
-        players.map((p) => h("tr", null, h("td", { class: "name" }, p.name), cols.map(([, key]) => h("td", null, String(p[key]))))),
+        players.map((p) => h("tr", null, h("td", { class: "name" }, p.name), cols.map(([, get]) => h("td", null, String(get(p)))))),
       ),
-    ),
+    );
+  const best = Math.max(...players.map((p) => p.maxAgari ?? -Infinity));
+  const bestNames = players.filter((p) => p.maxAgari === best).map((p) => p.name);
+  return [
+    h("div", { class: "summary" }, title),
+    table("range-ranks", rankCols),
+    table("range-stats", kyokuCols),
     best > -Infinity
       ? h("div", { class: "transfer" }, h("span", null, `最高打点 ${bestNames.join("・")}`), h("span", { class: "amt" }, `${fmtPoints(best)}点`))
       : null,
