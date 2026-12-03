@@ -192,3 +192,22 @@ test("まとまりのチェックでそのまとまりの表示中の対局を�
   checks()[0].handlers.change({ target: { checked: true } });
   assert.deepEqual(state.selectedIds.sort(), ["g1", "g3"]);
 });
+
+test("一部だけ選んでいても「選択解除」で選択をすべて外せる。選んでいないときは出さない", (t) => {
+  mockDom(t);
+  let state;
+  const f = fixture();
+  f.games[1] = { ...f.games[1], unsettled: true };
+  const root = renderStats({ ...f, onListState: (s) => (state = s) });
+  assert.equal(button(root, "選択解除"), undefined, "何も選んでいなければ出さない");
+  button(root, "未精算を選択").handlers.click();
+  assert.deepEqual(state.selectedIds, ["g2"]);
+  assert.equal(button(root, "すべて選択").disabled, false);
+  button(root, "選択解除").handlers.click();
+  assert.deepEqual(state.selectedIds, []);
+  assert.equal(button(root, "まとめて精算").disabled, true);
+  button(root, "すべて選択").handlers.click();
+  assert.equal(button(root, "すべて選択").disabled, true, "全部選んでいるときは押せない");
+  button(root, "選択解除").handlers.click();
+  assert.deepEqual(state.selectedIds, []);
+});
