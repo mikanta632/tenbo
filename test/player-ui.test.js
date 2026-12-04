@@ -59,3 +59,18 @@ test("個人ページは指標・順位分布・pt推移・対局一覧を出す
   // ラスの印は 4人麻雀なら 4位に付く
   assert.equal(root.findAll((el) => (el.className || "").includes("rank-badge")).length, 2);
 });
+
+test("個人ページの対局一覧は最初の 10件だけ出し、「もっと見る」で残りを開く（§8.5）", (t) => {
+  mockDom(t);
+  const games = Array.from({ length: 13 }, (_, i) => game(`g${i}`, 1 + (i % 9)));
+  const root = renderPlayer({
+    playerId: "a", roster: seats.map((id) => ({ id, name: id })), games, carry: [], scopeLabel: "4人麻雀", scopePc: 4,
+    onBack() {}, onOpenResult() {}, onRename() {},
+  });
+  assert.equal(root.findAll((el) => el.matches(".game-row")).length, 10);
+  const more = root.find((el) => el.tag === "button" && el.textContent === "もっと見る（残り 3件）");
+  assert.ok(more, "「もっと見る」が無い");
+  more.handlers.click();
+  assert.equal(root.findAll((el) => el.matches(".game-row")).length, 13);
+  assert.equal(root.find((el) => el.tag === "button" && el.textContent.startsWith("もっと見る")), undefined);
+});

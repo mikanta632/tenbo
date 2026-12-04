@@ -704,3 +704,14 @@ input[type=checkbox]:checked::after {
 
 /* シート */
 .sheet, .dialog { background: #10231b; }
+
+/* 個人成績の表は折り返さない。数字と見出しは 1行に収め、長い名前は末尾を省く（§8.5） */
+.player-table th, .player-table td { white-space: nowrap; padding-left: 3px; padding-right: 3px; }
+.player-table th { font-size: 11px; }
+.player-table td { font-size: 13px; }
+.player-table td.name { width: 100%; max-width: 0; }
+.player-table .link-btn { display: flex; align-items: center; white-space: pre; max-width: 100%; text-align: left; }
+.player-table .link-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* 設定・その他のスイッチは右端に揃える。「?」の有無や見出しの長さで位置が変わらないように */
+.settings-screen .row input[type=checkbox], .plain-screen .row input[type=checkbox] { margin-left: auto; flex: none; }
+.more-btn { width: 100%; margin-top: 10px; }
