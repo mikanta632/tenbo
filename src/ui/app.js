@@ -1157,6 +1157,29 @@ function applyOrientation() {
     if (isStandalone() && !deviceLandscape) rootEl.style.setProperty("--app-h", `${viewportHeight()}px`);
     else rootEl.style.removeProperty("--app-h");
   }
+  // 横向きに見せる画面は、iOS の向きによらず同じ余白にする（回転で左右の隙間や配置が変わらないように）
+  if (wantLandscape) {
+    const v = landscapeInsets();
+    setInsets(v.edge, v.side, v.edge, v.side);
+  }
+}
+
+// 横向きの画面の余白で使った左右の最大値。対局中に小さくして配置が動かないように、大きいほうを保つ
+let landscapeSideMax = 0;
+
+/**
+ * 横向きに見せる画面の余白（§10）。中身は端末本体に固定しているので、左右の短辺は端末の上下（ノッチと下端）、
+ * 上下の長辺は端末の左右に当たる。iOS の向きによって env() の値は入れ替わる（縦ならノッチ側 59・下端 34、
+ * 横なら左右 59・下 21）ので、どの向きでも同じになる値を使う。
+ * - 左右: env() の最大値（ノッチの幅。縦でも横でもほぼ同じ）。40px 未満はステータスバーだけの機種とみて 0
+ * - 上下: ホームインジケーター（横向きで 21px）の分。iOS が横にすると上下どちらかの長辺に出るので両方に空ける
+ */
+function landscapeInsets() {
+  const s = safeInsets();
+  const m = Math.max(s.top, s.right, s.bottom, s.left);
+  const side = m >= 40 ? m : 0;
+  landscapeSideMax = Math.max(landscapeSideMax, side);
+  return { side: landscapeSideMax, edge: landscapeSideMax ? 21 : 0 };
 }
 
 /** ホーム画面に追加したアイコンから起動したか */
