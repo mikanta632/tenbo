@@ -1128,17 +1128,23 @@ function applyOrientation() {
     body.classList.add("rotated");
     body.style.width = `${w}px`;
     body.style.height = `${h}px`;
+    body.style.top = "";
     body.style.transform = "translate(-50%, -50%) rotate(180deg)";
     rootEl.style.setProperty("--app-w", `${w}px`);
     rootEl.style.setProperty("--app-h", `${h}px`);
     const s = safeInsets();
     setInsets(s.bottom, s.left, s.top, s.right);
   } else if (deg !== 0) {
+    // 端末が縦でホーム画面から起動したときは、iOS が返す高さがステータスバーの分だけ小さいことがある（viewportHeight）。
+    // そのまま回すと中身が短くなり、画面の上寄りに置かれて端末の下端に帯が残るので、実際の画面の高さで回して
+    // その中心に置く。fixed の top: 50% は小さい表示領域の中央になるため px で指定する
+    const long = !deviceLandscape && isStandalone() ? viewportHeight() : h;
     body.classList.add("rotated");
-    body.style.width = `${h}px`;
+    body.style.width = `${long}px`;
     body.style.height = `${w}px`;
+    body.style.top = `${long / 2}px`;
     body.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
-    rootEl.style.setProperty("--app-w", `${h}px`);
+    rootEl.style.setProperty("--app-w", `${long}px`);
     rootEl.style.setProperty("--app-h", `${w}px`);
     // 中身を -90° 回すと、中身の上辺は端末の左辺、右辺は端末の上辺になる。+90° はその逆
     const s = safeInsets();
@@ -1146,6 +1152,7 @@ function applyOrientation() {
     else setInsets(s.right, s.bottom, s.left, s.top);
   } else {
     body.classList.remove("rotated");
+    body.style.top = "";
     body.style.width = "";
     body.style.height = "";
     body.style.transform = "";
