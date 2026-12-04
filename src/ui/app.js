@@ -1126,9 +1126,11 @@ function applyOrientation() {
   if (deg === 180 || deg === -180) {
     // 上下を入れ替えるだけ（iOS が反対の横向きにしたとき）。幅と高さはそのまま
     body.classList.add("rotated");
+    rootEl.classList.add("rotated");
     body.style.width = `${w}px`;
     body.style.height = `${h}px`;
-    body.style.top = "";
+    body.style.left = `${w / 2}px`;
+    body.style.top = `${h / 2}px`;
     body.style.transform = "translate(-50%, -50%) rotate(180deg)";
     rootEl.style.setProperty("--app-w", `${w}px`);
     rootEl.style.setProperty("--app-h", `${h}px`);
@@ -1137,11 +1139,13 @@ function applyOrientation() {
   } else if (deg !== 0) {
     // 端末が縦でホーム画面から起動したときは、iOS が返す高さがステータスバーの分だけ小さいことがある（viewportHeight）。
     // そのまま回すと中身が短くなり、画面の上寄りに置かれて端末の下端に帯が残るので、実際の画面の高さで回して
-    // その中心に置く。fixed の top: 50% は小さい表示領域の中央になるため px で指定する
+    // その中心に置く。top: 50% は小さい表示領域の中央になるため px で指定する
     const long = !deviceLandscape && isStandalone() ? viewportHeight() : h;
     body.classList.add("rotated");
+    rootEl.classList.add("rotated");
     body.style.width = `${long}px`;
     body.style.height = `${w}px`;
+    body.style.left = `${w / 2}px`;
     body.style.top = `${long / 2}px`;
     body.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
     rootEl.style.setProperty("--app-w", `${long}px`);
@@ -1152,6 +1156,8 @@ function applyOrientation() {
     else setInsets(s.right, s.bottom, s.left, s.top);
   } else {
     body.classList.remove("rotated");
+    rootEl.classList.remove("rotated");
+    body.style.left = "";
     body.style.top = "";
     body.style.width = "";
     body.style.height = "";
@@ -1169,26 +1175,38 @@ function applyOrientation() {
     const v = landscapeInsets();
     setInsets(v.edge, v.side, v.edge, v.side);
   }
+  // 端末を縦に持って横向きの画面を回すと、iOS は body を表示領域（ステータスバーの分だけ短い）の外まで描かず、
+  // 端末の下端に文書の背景色の帯が残る。CSS の :has では色が変わらなかったので、html と body の背景を直接塗る
+  const felt = wantLandscape && body.classList.contains("rotated") ? FELT_EDGE : "";
+  rootEl.style.backgroundColor = felt;
+  body.style.backgroundColor = felt;
 }
+
+/** 卓の縁の色（style.css の .table-screen の背景の外周に近い色） */
+const FELT_EDGE = "#0a3121";
 
 // 横向きの画面の余白で使った左右の最大値。対局中に小さくして配置が動かないように、大きいほうを保つ
 let landscapeSideMax = 0;
+let landscapeHasNotch = false;
 
 /**
  * 横向きに見せる画面の余白（§10）。中身は端末本体に固定しているので、左右の短辺は端末の上下（ノッチと下端）、
  * 上下の長辺は端末の左右に当たる。iOS の向きによって env() の値は入れ替わる（縦ならノッチ側 59・下端 34、
  * 横なら左右 59・下 21）ので、どの向きでも同じになる値を使う。
- * - 左右: env() の最大値（ノッチの幅。縦でも横でもほぼ同じ）に 16px 足す。40px 未満はステータスバーだけの機種とみて 0
+ * - 左右: env() の最大値（ノッチの幅。縦でも横でもほぼ同じ。少なくともステータスバーの 20px）に 16px 足す
  * - 上下: ホームインジケーター（横向きで 21px）の分。iOS が横にすると上下どちらかの長辺に出るので両方に空ける
  */
 function landscapeInsets() {
   const s = safeInsets();
   const m = Math.max(s.top, s.right, s.bottom, s.left);
-  // ノッチのある機種は、縦向きの上端と同じく 16px 足す。端末を縦に持つと短辺の片方がステータスバーになり、
-  // iOS はその下側までぼかすので、セーフエリアぴったりだとボタンがぼやける。左右とも同じにして配置を揃える
-  const side = m >= 40 ? m + 16 : 0;
+  // 端末を縦に持つと短辺の片方がステータスバーになる。ノッチの無い機種（SE など）でも 20px あり、
+  // 横では消えるので、どの向きでも少なくとも 20px とみる。さらに縦向きの上端と同じく 16px 足す
+  // （iOS はステータスバーの下側までぼかすので、セーフエリアぴったりだとボタンがぼやける）。左右とも同じにして配置を揃える
+  const side = Math.max(m, 20) + 16;
   landscapeSideMax = Math.max(landscapeSideMax, side);
-  return { side: landscapeSideMax, edge: landscapeSideMax ? 21 : 0 };
+  // 上下はノッチのある機種（40px 以上）だけ、横向きのホームインジケーターの分を空ける
+  if (m >= 40) landscapeHasNotch = true;
+  return { side: landscapeSideMax, edge: landscapeHasNotch ? 21 : 0 };
 }
 
 /** ホーム画面に追加したアイコンから起動したか */
