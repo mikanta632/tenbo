@@ -38,9 +38,13 @@
 /* touch-action: manipulation でダブルタップ拡大を止める（iOS は user-scalable=no を無視する） */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html, body { margin: 0; height: 100%; }
-/* 横向きにされたときは body ごと逆回転して縦向きのまま見せる（app.js の applyOrientation） */
+/* 横向きにされたときは body ごと逆回転して縦向きのまま見せる（app.js の applyOrientation）。
+   position: fixed にすると、ホーム画面から起動して端末が縦のとき iOS は表示領域（ステータスバーの分だけ短い）の
+   外を描かず、端末の下端に帯が残る。absolute なら文書の一部として画面の下端まで描かれる（タブ画面と同じ）。
+   位置は JS が px で入れる。html はスクロールさせず、body の中身を body 自身でスクロールさせる */
+html.rotated { overflow: hidden; overscroll-behavior: none; }
 body.rotated {
-  position: fixed; left: 50%; top: 50%; transform-origin: center center; overflow: auto;
+  position: absolute; left: 50%; top: 50%; transform-origin: center center; overflow: auto;
   -webkit-overflow-scrolling: touch;
   --top-gap: 0px;
   --top: calc(var(--sat) + var(--top-gap));
