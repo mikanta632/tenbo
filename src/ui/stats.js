@@ -381,7 +381,7 @@ export function renderStats(props) {
         h("h2", null, `${pc}人麻雀`),
         h(
           "table",
-          { class: "rtable" },
+          { class: "rtable player-table" },
           h("thead", null, h("tr", null, h("th", null, "名前"), h("th", null, "対局"), h("th", null, "平均順位"), h("th", null, "通算pt"), h("th", null, "平均pt"), h("th", null, "収支（円）"))),
           h(
             "tbody",
@@ -390,7 +390,7 @@ export function renderStats(props) {
               h(
                 "tr",
                 null,
-                h("td", { class: "name" }, h("button", { type: "button", class: "link-btn", onclick: () => props.onPlayer(r.id) }, r.name, " ›")),
+                h("td", { class: "name" }, h("button", { type: "button", class: "link-btn", onclick: () => props.onPlayer(r.id) }, h("span", { class: "link-name" }, r.name), " ›")),
                 h("td", null, r.d ? String(r.d.games) : "0"),
                 h("td", null, r.d ? num(r.d.avgRank, 2) : "—"),
                 h("td", { class: "pt" }, r.d ? fmtPt(Math.round(r.d.ptSum * 10) / 10) : "—"),
