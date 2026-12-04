@@ -978,7 +978,7 @@ export function openAdjustSheet({ state, rule, names, onAdjust }) {
 
 // ---- メニュー ------------------------------------------------------------
 
-export function openMenu({ version, metrics, soundOn, onToggleSound, onTestSound, onAdjust, onEndGame, onBackToStart }) {
+export function openMenu({ version, soundOn, onToggleSound, onTestSound, onAdjust, onEndGame, onBackToStart }) {
   const body = h("div", { class: "sheet-body" });
   append(body,
     h(
@@ -996,7 +996,6 @@ export function openMenu({ version, metrics, soundOn, onToggleSound, onTestSound
       h("button", { type: "button", class: "menu-item", onclick: onBackToStart }, "開始画面へ戻る（対局は保持）"),
     ),
     h("div", { class: "hint" }, `バージョン ${version}`),
-    metrics ? h("div", { class: "hint" }, metrics) : null,
   );
   return openSheet({ title: "メニュー", body });
 }
