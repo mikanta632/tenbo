@@ -33,3 +33,9 @@ test("バックアップには件数だけを出し、説明文を置かない�
   assert.ok(root.textContent.includes("終了した対局 7件"));
   assert.ok(!root.textContent.includes("端末内だけ"));
 });
+
+test("効果音の欄に「試しに鳴らす」を置かない（§8.1）", (t) => {
+  mockDom(t);
+  const root = renderMisc(props({ text: "未実施", warn: false }));
+  assert.ok(!root.textContent.includes("試しに鳴らす"));
+});

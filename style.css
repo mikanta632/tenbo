@@ -63,7 +63,7 @@ button:disabled { opacity: 0.4; }
 
 
 /* ---- 開始画面 ---- */
-.start-screen { padding: calc(12px + var(--top)) 14px calc(20px + var(--sab)); max-width: 480px; margin: 0 auto; }
+.start-screen { padding: var(--top) 14px calc(20px + var(--sab)); max-width: 480px; margin: 0 auto; }
 .start-screen h1 { font-size: 20px; margin: 8px 0 14px; }
 .start-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .start-nav { display: flex; gap: 6px; }
@@ -128,7 +128,16 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 .tab-icon svg { display: block; width: 24px; height: 24px; }
 .tab.on .tab-icon { background: rgba(255, 191, 36, 0.16); }
 .rule-summary { font-size: 13px; color: var(--muted); margin: 4px 0 8px; line-height: 1.5; }
-.row-note { font-size: 11px; color: var(--muted); white-space: nowrap; }
+/* 設定の項目の「?」。押すとその行の下に説明を出す */
+.help-mark {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--muted);
+  font-size: 12px; font-weight: 700; line-height: 1; color: var(--muted);
+}
+.help-mark::before { content: "?"; }
+.help-mark.on { background: var(--muted); color: var(--felt-dark); }
+.row-help { font-size: 13px; color: var(--muted); line-height: 1.5; padding: 2px 0 8px; }
+.row-help[hidden] { display: none; }
 .settings-screen .row select:disabled, .settings-screen .row input:disabled { opacity: 0.4; }
 .settings-screen .card h2 { margin-bottom: 4px; }
 .choice.segmented { margin-bottom: 8px; }
@@ -165,6 +174,8 @@ body.tabs-screen:not(.rotated) { overflow: hidden; height: var(--app-h); }
 .card { background: rgba(0,0,0,0.3); border-radius: 18px; padding: 14px; margin-bottom: 14px; }
 .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 .row > span:first-child { min-width: 5.5em; color: var(--muted); font-size: 14px; }
+/* 「?」は見出しのすぐ右に置く。入力欄の位置は「?」の無い行と揃える */
+.row > span.row-label { display: inline-flex; align-items: center; gap: 6px; }
 .row select, .row input[type="text"] {
   flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px;
   border: 1px solid rgba(255,255,255,0.25); background: #0b2a1b; color: var(--ink);
@@ -548,6 +559,8 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 .kv { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; color: var(--muted); }
 .kv b { color: var(--ink); font-weight: 600; }
 .kv b.warn { color: var(--accent); }
+/* 値が長い行は見出しの下に値を出す（最後のエクスポート） */
+.kv.stacked { flex-direction: column; gap: 2px; }
 .stats-wrap { overflow-x: auto; }
 .stats-wrap .rtable { min-width: 560px; }
 .stats-wrap .rtable td, .stats-wrap .rtable th { white-space: nowrap; }
@@ -561,7 +574,6 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 
 /* 設定: プリセットの行と保存欄（§8.9） */
 .preset-row > span:first-child { flex: 1; color: var(--ink); font-size: 15px; }
-.preset-row .row-note { min-width: 0; }
 .preset-row .btn-secondary, .preset-row .btn-flat { flex: 0 0 auto; padding: 8px 12px; }
 .preset-save input[type="text"] { flex: 1; min-width: 0; }
 .btn-flat.danger { color: #ff9d8c; }
