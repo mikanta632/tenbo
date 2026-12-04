@@ -630,6 +630,43 @@ export function openMultiRonSheet({ state, rule, names, onConfirm, initial = nul
 
 // ---- 流局 ------------------------------------------------------------------
 
+/**
+ * 流局系のシートの席ボタン（風・名前・状態の縦並び、1行に全員）。名前は 1行で末尾を省く。
+ * set を直接書き換えて onChange() を呼ぶ。sub(i) は状態の文（省略可）。
+ */
+function seatToggleRow(state, names, set, onChange, sub = null) {
+  const n = state.points.length;
+  return h(
+    "div",
+    { class: `choice seat-row seat-row-${n}` },
+    names.map((name, i) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: `chip tall${set.has(i) ? " on" : ""}`,
+          onclick: () => {
+            if (set.has(i)) set.delete(i);
+            else set.add(i);
+            onChange();
+          },
+        },
+        h("span", { class: "chip-wind" }, windName(i, state.kyoku, n)),
+        h("span", { class: "chip-name" }, name),
+        sub ? h("span", { class: "chip-sub" }, sub(i)) : null,
+      ),
+    ),
+  );
+}
+
+/**
+ * 流局系のシートの中身を「選ぶ部分」と「結果と確定」に分けて置く。
+ * 横向きでは左右 2列にして、スクロールなしで確定ボタンまで収める（縦向きは上下に続けて並べる）。
+ */
+function splitBody(body, main, side) {
+  append(body, h("div", { class: "rk-split" }, h("div", { class: "rk-main" }, main), h("div", { class: "rk-side" }, side)));
+}
+
 /** 通常の流局。テンパイ者を選ぶ。 */
 export function openRyuukyokuSheet({ state, rule, names, onConfirm, initial = null }) {
   const n = rule.playerCount;
@@ -642,36 +679,18 @@ export function openRyuukyokuSheet({ state, rule, names, onConfirm, initial = nu
 
   function render() {
     clear(body);
-    append(body, whoLine(null, state, names), h("div", { class: "label" }, "テンパイ者（タップで切替）"));
-    const row = h("div", { class: "choice" });
-    for (let i = 0; i < n; i++) {
-      row.append(
-        h(
-          "button",
-          {
-            type: "button",
-            class: `chip tall${tenpai.has(i) ? " on" : ""}`,
-            onclick: () => {
-              if (tenpai.has(i)) tenpai.delete(i);
-              else tenpai.add(i);
-              render();
-            },
-          },
-          h("span", { class: "chip-wind" }, windName(i, state.kyoku, n)),
-          h("span", null, names[i]),
-          h("span", { class: "chip-sub" }, tenpai.has(i) ? "テンパイ" : "ノーテン"),
-        ),
-      );
-    }
     const ev = buildEvent();
     const pv = previewTable({ state, event: ev, rule, names });
     const dealer = dealerOf(state.kyoku, n);
     const stays = rule.renchan === "tenpai" && tenpai.has(dealer);
-    append(body,
-      row,
-      h("div", { class: "summary" }, stays ? "親テンパイ: 連荘" : "親流れ", `（${state.honba + 1}本場）`),
-      pv.el,
-      confirmRow(() => onConfirm(ev)),
+    splitBody(
+      body,
+      [
+        whoLine(null, state, names),
+        h("div", { class: "label" }, "テンパイ者（タップで切替）"),
+        seatToggleRow(state, names, tenpai, render, (i) => (tenpai.has(i) ? "テンパイ" : "ノーテン")),
+      ],
+      [h("div", { class: "summary" }, stays ? "親テンパイ: 連荘" : "親流れ", `（${state.honba + 1}本場）`), pv.el, confirmRow(() => onConfirm(ev))],
     );
   }
 
@@ -691,16 +710,21 @@ export function openAbortiveSheet({ state, rule, names, onConfirm, initial = nul
   }
   function render() {
     clear(body);
-    append(body,
-      whoLine(null, state, names),
-      h("div", { class: "label" }, "種別"),
-      choice(kinds, kind, (v) => {
-        kind = v;
-        render();
-      }, { class: "grid2" }),
-      h("div", { class: "summary" }, `点数移動なし・親は連荘（${state.honba + 1}本場）`),
-      h("div", { class: "hint" }, "供託はそのまま場に残ります"),
-      confirmRow(() => onConfirm(buildEvent())),
+    splitBody(
+      body,
+      [
+        whoLine(null, state, names),
+        h("div", { class: "label" }, "種別"),
+        choice(kinds, kind, (v) => {
+          kind = v;
+          render();
+        }, { class: "grid2 kind-grid" }),
+      ],
+      [
+        h("div", { class: "summary" }, `点数移動なし・親は連荘（${state.honba + 1}本場）`),
+        h("div", { class: "hint" }, "供託はそのまま場に残ります"),
+        confirmRow(() => onConfirm(buildEvent())),
+      ],
     );
   }
   render();
@@ -725,22 +749,21 @@ export function openNagashiSheet({ state, rule, names, onConfirm, initial = null
   }
   function render() {
     clear(body);
-    const items = seatItems(state, names);
-    append(body,
+    const main = [
       whoLine(null, state, names),
       h("div", { class: "label" }, "流し満貫の成立者"),
-      toggles(items, by, render, { class: "grid2" }),
-      h("div", { class: "label" }, "テンパイ者（連荘の判定に使う。テンパイ料は発生しない）"),
-      toggles(items, tenpai, render, { class: "grid2" }),
-    );
+      seatToggleRow(state, names, by, render),
+      h("div", { class: "label" }, "テンパイ者"),
+      seatToggleRow(state, names, tenpai, render),
+    ];
     if (by.size > 0) {
       const ev = buildEvent();
       const pv = previewTable({ state, event: ev, rule, names });
       const dealer = dealerOf(state.kyoku, n);
       const stays = rule.renchan === "tenpai" && tenpai.has(dealer);
-      append(body, h("div", { class: "summary" }, stays ? "親テンパイ: 連荘" : "親流れ", `（${state.honba + 1}本場）`), pv.el, confirmRow(() => onConfirm(ev)));
+      splitBody(body, main, [h("div", { class: "summary" }, stays ? "親テンパイ: 連荘" : "親流れ", `（${state.honba + 1}本場）`), pv.el, confirmRow(() => onConfirm(ev))]);
     } else {
-      append(body, h("div", { class: "hint" }, "成立者を選んでください"), placeholderPreview({ state, names }), confirmRow(null, false));
+      splitBody(body, main, [h("div", { class: "hint" }, "成立者を選んでください"), placeholderPreview({ state, names }), confirmRow(null, false)]);
     }
   }
   render();
