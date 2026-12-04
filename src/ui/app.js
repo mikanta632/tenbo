@@ -278,6 +278,10 @@ function settingsContent() {
       return created;
     },
     onDelete: (pc, id) => deletePreset(id),
+    confirmDelete: (name, onOk) => {
+      closeSheet();
+      openSheetHandle = openConfirm({ title: "プリセットの削除", message: `「${name}」を削除します。`, okLabel: "削除する", onOk });
+    },
   });
 }
 
@@ -433,7 +437,6 @@ function miscContent() {
       setSoundEnabled(enabled);
       show("misc");
     },
-    onTestSound: () => playTest(),
     onExport: () => exportJson(),
     onImport: (file) => importJson(file),
     onCheckUpdate: (setStatus) => checkForUpdate(setStatus),

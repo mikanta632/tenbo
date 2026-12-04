@@ -54,3 +54,38 @@ test("数値欄を空にしても 0 を保存せず、元の値に戻す", (t) =
   input.handlers.change({ target });
   assert.equal(saved.at(-1).startPoints, 30000);
 });
+
+test("項目の小さい説明文は置かず、「?」を押したときだけ説明を出す（§8.9）", (t) => {
+  mockDom(t);
+  const root = render(false);
+  assert.ok(!root.textContent.includes("リーチ棒の受け取り者"));
+  assert.ok(!root.textContent.includes("枚数で数える"));
+  const mark = root.find((el) => el.matches(".help-mark") && el["aria-label"] === "複数和了の説明");
+  assert.ok(mark, "複数和了に「?」が無い");
+  const help = root.find((el) => el.matches(".row-help") && el.textContent.includes("頭ハネ"));
+  assert.equal(help.hidden, true);
+  const event = { prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} };
+  mark.handlers.click(event);
+  assert.equal(help.hidden, false);
+  assert.equal(event.prevented, true, "「?」のタップが入力欄に渡る");
+  mark.handlers.click(event);
+  assert.equal(help.hidden, true);
+});
+
+test("プリセットの削除は確認してから行う（§8.9）", (t) => {
+  mockDom(t);
+  const presets = [{ id: "a", name: "A", rule: makeRule() }, { id: "b", name: "B", rule: makeRule() }];
+  const deleted = [];
+  let pending = null;
+  const root = renderSettings({
+    rulesFor: () => makeRule(), isCustom: () => false, initialPc: 4, version: "9.9.9", onChange: () => {},
+    presetsFor: () => presets, selectedId: () => "a",
+    onDelete: (pc, id) => { deleted.push(id); return true; },
+    confirmDelete: (name, onOk) => { pending = { name, onOk }; },
+  });
+  root.find((el) => el.tag === "button" && el.textContent === "削除").handlers.click();
+  assert.equal(deleted.length, 0, "確認の前に消している");
+  assert.equal(pending.name, "A");
+  pending.onOk();
+  assert.deepEqual(deleted, ["a"]);
+});
