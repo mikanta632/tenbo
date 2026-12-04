@@ -597,9 +597,6 @@ body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
   --muted: #8fa89b;
 }
 body { background: var(--bg); }
-/* 端末を縦に持って横向きの対局画面を回すとき、iOS は回した body を表示領域（ステータスバーの分だけ短い）の
-   外まで描かず、端末の下端に帯が残る。そこは余白（--sal）の中なので、背景を卓の縁と同じ色にして目立たなくする */
-html:has(> body.rotated.app-landscape) { background: #0a3121; }
 .tabbar { background: rgba(10,25,19,0.92); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .tabbar::after { background: var(--bg); }
 .tab { color: #6f8a7d; font-size: 10.5px; font-weight: 600; }

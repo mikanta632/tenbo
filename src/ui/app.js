@@ -1169,7 +1169,15 @@ function applyOrientation() {
     const v = landscapeInsets();
     setInsets(v.edge, v.side, v.edge, v.side);
   }
+  // 端末を縦に持って横向きの画面を回すと、iOS は body を表示領域（ステータスバーの分だけ短い）の外まで描かず、
+  // 端末の下端に文書の背景色の帯が残る。CSS の :has では色が変わらなかったので、html と body の背景を直接塗る
+  const felt = wantLandscape && body.classList.contains("rotated") ? FELT_EDGE : "";
+  rootEl.style.backgroundColor = felt;
+  body.style.backgroundColor = felt;
 }
+
+/** 卓の縁の色（style.css の .table-screen の背景の外周に近い色） */
+const FELT_EDGE = "#0a3121";
 
 // 横向きの画面の余白で使った左右の最大値。対局中に小さくして配置が動かないように、大きいほうを保つ
 let landscapeSideMax = 0;
