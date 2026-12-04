@@ -11,6 +11,7 @@ import { validateRule, normalizeRule } from "../rules.js";
  *   rulesFor(pc) → Rule（選んでいるプリセットのルール）, isCustom(pc) → bool（標準と違うか）,
  *   presetsFor(pc) → [{ id, name, rule }], selectedId(pc) → id,
  *   onSelect(pc, id), onRename(pc, id, name), onCreate(pc) → preset, onDuplicate(pc) → preset, onDelete(pc, id) → bool,
+ *   confirmDelete(name, onOk)（削除の確認。無ければ確認せずに消す）,
  *   onChange(pc, rule|null)（null は標準に戻す）, initialPc, version
  * }
  */
@@ -147,10 +148,14 @@ export function renderSettings(props) {
         }, !current),
         action("削除", "btn-secondary danger", () => {
           if (!props.onDelete || !current) return;
-          const ok = props.onDelete(pc, current.id);
-          reload();
-          setMsg(ok ? `「${current.name}」を削除しました。` : "最後の 1つは削除できません。", !ok);
-          render();
+          const remove = () => {
+            const ok = props.onDelete(pc, current.id);
+            reload();
+            setMsg(ok ? `「${current.name}」を削除しました。` : "最後の 1つは削除できません。", !ok);
+            render();
+          };
+          if (props.confirmDelete) props.confirmDelete(current.name, remove);
+          else remove();
         }, !current || list.length <= 1),
       ),
     );
@@ -202,8 +207,24 @@ export function renderSettings(props) {
         },
         options.map(([v, label]) => h("option", { value: String(v), selected: String(rule[key]) === String(v) }, label)),
       );
-    const row = (label, control, note = null) =>
-      h("label", { class: "row" }, h("span", null, label), control, note ? h("span", { class: "row-note" }, note) : null);
+    // help があれば見出しの横に「?」を置き、押すと行の下に説明を出す（§8.9）。
+    // 行は label なので、「?」のタップが入力欄に渡らないよう既定動作を止める。
+    // 「?」の字は CSS で出し、見出しの文字列には混ぜない
+    const row = (label, control, help = null) => {
+      if (!help) return h("label", { class: "row" }, h("span", null, label), control);
+      const box = h("div", { class: "row-help" }, help);
+      box.hidden = true;
+      const mark = h("span", {
+        class: "help-mark", role: "button", "aria-label": `${label}の説明`,
+        onclick: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          box.hidden = !box.hidden;
+          mark.className = `help-mark${box.hidden ? "" : " on"}`;
+        },
+      });
+      return [h("label", { class: "row" }, h("span", { class: "row-label" }, label, mark), control), box];
+    };
     const section = (title, ...rows) => h("section", { class: "card" }, h("h2", null, title), ...rows);
 
     append(
@@ -242,13 +263,13 @@ export function renderSettings(props) {
       section(
         "対局進行",
         row("対局の長さ", selectInput("length", [[n * 2, "半荘（東南）"], [n, "東風（東場のみ）"]], { parse: Number })),
-        row(tonpuu ? "南入" : "西入", boolInput("extension"), "延長戦"),
+        row(tonpuu ? "南入" : "西入", boolInput("extension"), "延長戦。規定の局を終えてトップが返す点に届いていなければ次の場に入り、誰かが届いた時点で終わる。"),
         row("トビ終了", boolInput("tobi")),
         row("トビの基準", selectInput("tobiLine", [[0, "0点未満で終了"], [1, "0点以下で終了"]], { parse: Number, disabled: !rule.tobi })),
         row("連荘", selectInput("renchan", [["tenpai", "テンパイ連荘"], ["agari", "和了連荘"]])),
-        row("親の和了やめ", boolInput("agariYame"), "オーラスでトップなら選べる"),
+        row("親の和了やめ", boolInput("agariYame"), "オーラスで親が連荘してトップのとき、やめるかどうかを選べる。"),
         row("流し満貫", boolInput("nagashiMangan")),
-        row("終局時の供託", selectInput("finalKyotaku", [["top", "トップが受け取る"], ["remain", "誰も受け取らない"]]), "リーチ棒の受け取り者"),
+        row("終局時の供託", selectInput("finalKyotaku", [["top", "トップが受け取る"], ["remain", "誰も受け取らない"]])),
       ),
     );
 
@@ -272,19 +293,19 @@ export function renderSettings(props) {
             { parse: Number },
           ),
         ),
-        row("箱下リーチ", boolInput("riichiUnderThousand"), "1000点未満でもリーチ可"),
+        row("箱下リーチ", boolInput("riichiUnderThousand"), "オンなら 1000点未満でもリーチできる。"),
         row("切り上げ満貫", boolInput("kiriageMangan")),
         row("数え役満", selectInput("kazoeYakuman", [["yakuman", "役満"], ["sanbaiman", "三倍満"]])),
         row("ダブル役満", boolInput("doubleYakuman")),
         row("責任払い", boolInput("sekinin")),
         row("ロン時の負担", selectInput("sekininRon", [["half", "責任者と放銃者で折半"], ["full", "責任者が全額"]], { disabled: !rule.sekinin })),
-        row("複数和了", boolInput("multiRon"), "オフなら頭ハネ"),
+        row("複数和了", boolInput("multiRon"), "オフなら頭ハネ（放銃者から見て下家側に最も近い 1人だけが和了）。"),
         row("供託の帰属", selectInput("multiRonKyotaku", [["shimocha", "下家取り"], ["split", "和了者で等分"]], { disabled: !rule.multiRon })),
         row("本場の帰属", selectInput("multiRonHonba", [["shimocha", "下家取り"], ["each", "各和了者に"]], { disabled: !rule.multiRon })),
         row("チョンボ", selectInput("chomboRule", [["mangan", "満貫払い"], ["fixed", "定額"]])),
-        row("定額の点", numInput("chomboPoints", { min: 0, disabled: rule.chomboRule !== "fixed" }), "他の各人に"),
-        row("喰いタン", boolInput("kuitan"), "記録のみ"),
-        row("赤ドラ", numInput("akaDora", { step: 1, min: 0 }), "記録のみ"),
+        row("定額の点", numInput("chomboPoints", { min: 0, disabled: rule.chomboRule !== "fixed" }), "チョンボした人が他の各人に払う点。"),
+        row("喰いタン", boolInput("kuitan"), "記録のみ。点数計算には使わない。"),
+        row("赤ドラ", numInput("akaDora", { step: 1, min: 0 }), "記録のみ。点数計算には使わない。"),
       ),
     );
 
@@ -314,10 +335,10 @@ export function renderSettings(props) {
       section(
         "賭け関連",
         row("レート（円/pt）", numInput("rate", { step: 10, min: 0 })),
-        row("チップ", boolInput("chips"), "枚数で数える"),
+        row("チップ", boolInput("chips")),
         row("チップ単価（円/枚）", numInput("chipRate", { step: 100, min: 0, disabled: chipsOff })),
-        row("トビ賞（枚）", numInput("tobiPrize", { step: 1, min: 0, disabled: chipsOff }), "飛んだ人が和了者に"),
-        row("焼き鳥（枚）", numInput("yakitori", { step: 1, min: 0, disabled: chipsOff }), "和了ゼロの人が各人に"),
+        row("トビ賞（枚）", numInput("tobiPrize", { step: 1, min: 0, disabled: chipsOff }), "飛んだ人が各和了者に払う枚数。"),
+        row("焼き鳥（枚）", numInput("yakitori", { step: 1, min: 0, disabled: chipsOff }), "和了が 0回の人が他の各人に払う枚数。"),
         row("焼き鳥で流し満貫を和了に数える", boolInput("yakitoriNagashi", { disabled: chipsOff || !(rule.yakitori > 0) })),
       ),
     );

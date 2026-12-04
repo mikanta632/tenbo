@@ -3,7 +3,7 @@
 import { h } from "./dom.js";
 
 /**
- * props: { sound: { enabled }, version, gamesCount, backup: { text, warn }, onSound({enabled}), onTestSound, onExport, onImport(file) }
+ * props: { sound: { enabled }, version, gamesCount, backup: { text, warn }, onSound({enabled}), onExport, onImport(file) }
  */
 export function renderMisc(props) {
   const s = props.sound;
@@ -27,7 +27,6 @@ export function renderMisc(props) {
       { class: "card" },
       h("h2", null, "効果音"),
       h("label", { class: "row" }, h("span", null, "効果音"), h("input", { type: "checkbox", checked: s.enabled, onchange: (e) => props.onSound({ enabled: e.target.checked }) })),
-      h("div", { class: "sheet-actions" }, h("button", { type: "button", class: "btn-secondary", disabled: !s.enabled, onclick: props.onTestSound }, "試しに鳴らす")),
     ),
     h(
       "section",
@@ -56,7 +55,7 @@ export function renderMisc(props) {
 /** 最後のエクスポートの状態。エクスポートしていない対局があれば強調する */
 export function backupRow(backup) {
   if (!backup) return null;
-  return h("div", { class: "kv" }, h("span", null, "最後のエクスポート"), h("b", { class: backup.warn ? "warn" : "" }, backup.text));
+  return h("div", { class: "kv stacked" }, h("span", null, "最後のエクスポート"), h("b", { class: backup.warn ? "warn" : "" }, backup.text));
 }
 
 /** 「更新を確認」。onCheckUpdate(setStatus) を呼び、進み具合を文で出す */
