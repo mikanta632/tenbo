@@ -1128,17 +1128,23 @@ function applyOrientation() {
     body.classList.add("rotated");
     body.style.width = `${w}px`;
     body.style.height = `${h}px`;
+    body.style.top = "";
     body.style.transform = "translate(-50%, -50%) rotate(180deg)";
     rootEl.style.setProperty("--app-w", `${w}px`);
     rootEl.style.setProperty("--app-h", `${h}px`);
     const s = safeInsets();
     setInsets(s.bottom, s.left, s.top, s.right);
   } else if (deg !== 0) {
+    // 端末が縦でホーム画面から起動したときは、iOS が返す高さがステータスバーの分だけ小さいことがある（viewportHeight）。
+    // そのまま回すと中身が短くなり、画面の上寄りに置かれて端末の下端に帯が残るので、実際の画面の高さで回して
+    // その中心に置く。fixed の top: 50% は小さい表示領域の中央になるため px で指定する
+    const long = !deviceLandscape && isStandalone() ? viewportHeight() : h;
     body.classList.add("rotated");
-    body.style.width = `${h}px`;
+    body.style.width = `${long}px`;
     body.style.height = `${w}px`;
+    body.style.top = `${long / 2}px`;
     body.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
-    rootEl.style.setProperty("--app-w", `${h}px`);
+    rootEl.style.setProperty("--app-w", `${long}px`);
     rootEl.style.setProperty("--app-h", `${w}px`);
     // 中身を -90° 回すと、中身の上辺は端末の左辺、右辺は端末の上辺になる。+90° はその逆
     const s = safeInsets();
@@ -1146,6 +1152,7 @@ function applyOrientation() {
     else setInsets(s.right, s.bottom, s.left, s.top);
   } else {
     body.classList.remove("rotated");
+    body.style.top = "";
     body.style.width = "";
     body.style.height = "";
     body.style.transform = "";
@@ -1157,6 +1164,31 @@ function applyOrientation() {
     if (isStandalone() && !deviceLandscape) rootEl.style.setProperty("--app-h", `${viewportHeight()}px`);
     else rootEl.style.removeProperty("--app-h");
   }
+  // 横向きに見せる画面は、iOS の向きによらず同じ余白にする（回転で左右の隙間や配置が変わらないように）
+  if (wantLandscape) {
+    const v = landscapeInsets();
+    setInsets(v.edge, v.side, v.edge, v.side);
+  }
+}
+
+// 横向きの画面の余白で使った左右の最大値。対局中に小さくして配置が動かないように、大きいほうを保つ
+let landscapeSideMax = 0;
+
+/**
+ * 横向きに見せる画面の余白（§10）。中身は端末本体に固定しているので、左右の短辺は端末の上下（ノッチと下端）、
+ * 上下の長辺は端末の左右に当たる。iOS の向きによって env() の値は入れ替わる（縦ならノッチ側 59・下端 34、
+ * 横なら左右 59・下 21）ので、どの向きでも同じになる値を使う。
+ * - 左右: env() の最大値（ノッチの幅。縦でも横でもほぼ同じ）に 16px 足す。40px 未満はステータスバーだけの機種とみて 0
+ * - 上下: ホームインジケーター（横向きで 21px）の分。iOS が横にすると上下どちらかの長辺に出るので両方に空ける
+ */
+function landscapeInsets() {
+  const s = safeInsets();
+  const m = Math.max(s.top, s.right, s.bottom, s.left);
+  // ノッチのある機種は、縦向きの上端と同じく 16px 足す。端末を縦に持つと短辺の片方がステータスバーになり、
+  // iOS はその下側までぼかすので、セーフエリアぴったりだとボタンがぼやける。左右とも同じにして配置を揃える
+  const side = m >= 40 ? m + 16 : 0;
+  landscapeSideMax = Math.max(landscapeSideMax, side);
+  return { side: landscapeSideMax, edge: landscapeSideMax ? 21 : 0 };
 }
 
 /** ホーム画面に追加したアイコンから起動したか */
