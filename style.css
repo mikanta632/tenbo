@@ -463,6 +463,23 @@ body.app-landscape .wz-side { display: flex; flex-direction: column; justify-con
 body.app-landscape .wz-side .summary { margin-top: 0; }
 body.app-landscape .wz-side .preview .prow-line { padding: 0; font-size: 14px; }
 body.app-landscape .wz-side .btn-primary { min-height: 44px; font-size: 17px; }
+/* 流局系のシート（流局・途中流局・流し満貫）。席は 1行に全員を並べ、名前は 1行で省く。
+   横向きは選ぶ部分を左、結果と確定を右に置き、スクロールなしで確定ボタンまで収める */
+.who-line:empty { display: none; }
+.choice.seat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.choice.seat-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seat-row .chip.tall { min-width: 0; min-height: 56px; padding: 4px; gap: 0; }
+/* 背の低い画面で中身が溢れても、確定ボタンは常に見えるよう下端に留める */
+.rk-side .sheet-actions { position: sticky; bottom: 0; background: #10231b; box-shadow: 0 -10px 0 #10231b; }
+.seat-row .chip-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.app-landscape .rk-split { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+body.app-landscape .rk-main > .label:first-of-type { margin-top: 4px; }
+body.app-landscape .rk-side { display: flex; flex-direction: column; justify-content: flex-end; }
+body.app-landscape .rk-side > :first-child { margin-top: 4px; }
+body.app-landscape .rk-side .preview .prow-line { padding: 2px 0; }
+body.app-landscape .rk-side .sheet-actions { margin-top: 10px; }
+body.app-landscape .rk-side .btn-primary { min-height: 48px; }
+body.app-landscape .kind-grid { grid-template-columns: repeat(3, 1fr); }
 /* メニュー類の一覧は 2列に並べて、スクロールなしで届くようにする */
 body.app-landscape .menu-list { display: grid; grid-template-columns: 1fr 1fr; }
 
