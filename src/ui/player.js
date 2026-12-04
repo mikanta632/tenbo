@@ -105,9 +105,13 @@ function ptChart(list) {
  * props: { playerId, roster, games, carry, scopeLabel, scopePc, onBack, onOpenResult(gameId), onRename(playerId, name) }
  * games は戦績タブで選んだ人数（4人／3人）に絞ったもの。carry も同じ人数に絞る。scopeLabel はその見出し。
  */
+/** 個人ページの対局一覧で最初に出す件数（§8.5） */
+export const GAMES_SHOWN = 10;
+
 export function renderPlayer(props) {
   const root = h("div", { class: "plain-screen player-screen" });
   let editing = false;
+  let showAll = false; // 対局一覧を全部出すか（最初は GAMES_SHOWN 件だけ）
 
   function render() {
     clear(root);
@@ -241,7 +245,13 @@ export function renderPlayer(props) {
     if (list.length >= 2) {
       root.append(h("section", { class: "card" }, h("h2", null, `pt の推移（${list.length}対局）`), ptChart(list)));
     }
-    if (rows.length > 0) root.append(h("section", { class: "card" }, h("h2", null, "対局一覧（新しい順）"), h("div", { class: "menu-list" }, rows)));
+    if (rows.length > 0) {
+      const hidden = showAll ? 0 : Math.max(0, rows.length - GAMES_SHOWN);
+      const more = hidden > 0
+        ? h("button", { type: "button", class: "btn-secondary more-btn", onclick: () => { showAll = true; render(); } }, `もっと見る（残り ${hidden}件）`)
+        : null;
+      root.append(h("section", { class: "card" }, h("h2", null, `対局一覧（新しい順・${rows.length}件）`), h("div", { class: "menu-list" }, rows.slice(0, rows.length - hidden)), more));
+    }
   }
 
   render();
