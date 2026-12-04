@@ -644,6 +644,7 @@ function renderTableScreen() {
       closeSheet();
       openSheetHandle = openMenu({
         version: APP_VERSION,
+        metrics: orientationMetrics(),
         soundOn: soundEnabled(),
         onToggleSound: () => {
           setSoundEnabled(!soundEnabled());
@@ -1123,6 +1124,7 @@ function applyOrientation() {
   let deg = 0;
   if (angle !== null) deg = bodyRotation(wantLandscape ? landscapeLock : 0, angle);
   else if (!deviceLandscape && wantLandscape) deg = -90; // 向きが取れない・食い違う: 縦のまま横向きに見せる
+  lastDeg = deg;
   if (deg === 180 || deg === -180) {
     // 上下を入れ替えるだけ（iOS が反対の横向きにしたとき）。幅と高さはそのまま
     body.classList.add("rotated");
@@ -1197,6 +1199,33 @@ function landscapeInsets() {
   const side = m >= 40 ? m + 16 : 0;
   landscapeSideMax = Math.max(landscapeSideMax, side);
   return { side: landscapeSideMax, edge: landscapeSideMax ? 21 : 0 };
+}
+
+// 最後に body を回した角度（診断表示用）
+let lastDeg = 0;
+
+/**
+ * 画面の向きまわりの実測値（診断用。対局画面のメニューの下に出す）。
+ * iOS の実機でしか起きない表示の崩れを、開発環境に Mac が無くても切り分けられるようにする。
+ */
+function orientationMetrics() {
+  const vv = window.visualViewport;
+  const so = window.screen && window.screen.orientation;
+  const r = document.body.getBoundingClientRect();
+  const f = (n) => Math.round(n * 10) / 10;
+  return [
+    `内 ${window.innerWidth}×${window.innerHeight}`,
+    `文書 ${document.documentElement.clientWidth}×${document.documentElement.clientHeight}`,
+    vv ? `表示 ${f(vv.width)}×${f(vv.height)} 倍率 ${f(vv.scale * 100) / 100} 位置 ${f(vv.offsetLeft)},${f(vv.offsetTop)}` : "表示 ?",
+    `画面 ${window.screen ? `${window.screen.width}×${window.screen.height}` : "?"}`,
+    `角度 ${so && typeof so.angle === "number" ? so.angle : window.orientation ?? "?"}`,
+    `回転 ${lastDeg}`,
+    `body ${f(r.left)},${f(r.top)} ${f(r.width)}×${f(r.height)}`,
+    `余白 ${["--sat", "--sar", "--sab", "--sal"].map((n) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0).join("/")}`,
+    `env ${Object.values(safeInsets()).join("/")}`,
+    `スクロール ${document.documentElement.scrollWidth}×${document.documentElement.scrollHeight}`,
+    isStandalone() ? "ホーム画面" : "ブラウザ",
+  ].join(" / ");
 }
 
 /** ホーム画面に追加したアイコンから起動したか */
