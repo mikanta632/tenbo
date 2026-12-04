@@ -1178,13 +1178,15 @@ let landscapeSideMax = 0;
  * 横向きに見せる画面の余白（§10）。中身は端末本体に固定しているので、左右の短辺は端末の上下（ノッチと下端）、
  * 上下の長辺は端末の左右に当たる。iOS の向きによって env() の値は入れ替わる（縦ならノッチ側 59・下端 34、
  * 横なら左右 59・下 21）ので、どの向きでも同じになる値を使う。
- * - 左右: env() の最大値（ノッチの幅。縦でも横でもほぼ同じ）。40px 未満はステータスバーだけの機種とみて 0
+ * - 左右: env() の最大値（ノッチの幅。縦でも横でもほぼ同じ）に 16px 足す。40px 未満はステータスバーだけの機種とみて 0
  * - 上下: ホームインジケーター（横向きで 21px）の分。iOS が横にすると上下どちらかの長辺に出るので両方に空ける
  */
 function landscapeInsets() {
   const s = safeInsets();
   const m = Math.max(s.top, s.right, s.bottom, s.left);
-  const side = m >= 40 ? m : 0;
+  // ノッチのある機種は、縦向きの上端と同じく 16px 足す。端末を縦に持つと短辺の片方がステータスバーになり、
+  // iOS はその下側までぼかすので、セーフエリアぴったりだとボタンがぼやける。左右とも同じにして配置を揃える
+  const side = m >= 40 ? m + 16 : 0;
   landscapeSideMax = Math.max(landscapeSideMax, side);
   return { side: landscapeSideMax, edge: landscapeSideMax ? 21 : 0 };
 }
