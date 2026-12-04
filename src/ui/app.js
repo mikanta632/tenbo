@@ -128,19 +128,19 @@ function show(next) {
   else renderTabScreen();
   // タブ画面のときだけ body のスクロールを止める（起動直後に下部バーが浮くのを防ぐ）
   document.body.classList.toggle("tabs-screen", TAB_SCREENS.has(screen));
-  // 3人麻雀の対局中は横向き（§2, §10）。画面ごとに向きが変わるので、切り替えのたびに合わせ直す
+  // 3人麻雀の卓面は横向き（§2, §10）。画面ごとに向きが変わるので、切り替えのたびに合わせ直す
   document.body.classList.toggle("app-landscape", landscapeWanted());
   applyOrientation();
 }
 
 /**
- * 横向きに見せる画面か（§10）。3人麻雀の対局が進行中なら、卓面もタブ画面（開始画面へ戻ったとき）も横向きのまま。
- * 行き来のたびに画面を回さないため。終了直後の結果とそのログも横向き。
+ * 横向きに見せる画面か（§10）。3人麻雀の対局の卓面とそのログ、終了直後の結果とそのログ。
+ * タブ画面（開始画面へ戻ったとき、対局を保持したまま開き直したとき）は縦向き。
  * 戦績タブから開いた過去の対局は、手に持って読むので縦向きのまま。
  */
 function landscapeWanted() {
   let g = null;
-  if (screen === "table" || TAB_SCREENS.has(screen)) g = game;
+  if (screen === "table") g = game;
   else if (screen === "log" && logTarget) {
     if (logTarget.kind === "current") g = game;
     else if (resultBack === "game" && logTarget.id === resultId) g = storage.findGame(logTarget.id);
@@ -1076,6 +1076,17 @@ function safeInsets() {
 // iOS が左右の横向きを入れ替えても（端末を持ち上げた・揺れた）中身を回さないため
 let landscapeLock = null;
 
+// 寸法と角度が食い違ったときの測り直し（ミリ秒）。尽きたら角度を使わずに決める
+const ORIENTATION_RETRY_DELAYS = [100, 300, 600];
+let orientationRetry = 0;
+let orientationRetryTimer = null;
+
+/** 向きが変わったあとに測り直す。iOS は寸法・角度の更新がイベントより遅れることがあるので、時間をずらして数回 */
+function applyOrientationSoon() {
+  applyOrientation();
+  for (const ms of [50, 300, 800]) setTimeout(applyOrientation, ms);
+}
+
 function applyOrientation() {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -1087,8 +1098,17 @@ function applyOrientation() {
   const so = window.screen && window.screen.orientation;
   if (so && typeof so.angle === "number") angle = so.angle;
   else if (typeof window.orientation === "number") angle = window.orientation;
-  // 向きの切り替え途中などで、寸法（縦横）と角度が食い違うときは角度を使わない
-  if (angle !== null && deviceLandscape !== [90, 270].includes(((angle % 360) + 360) % 360)) angle = null;
+  // 向きの切り替え途中などで、寸法（縦横）と角度が食い違うときは、少し待って測り直す。
+  // 食い違ったまま回すと向きを誤るので、測り直しの回数が尽きるまで今の表示を変えない
+  if (angle !== null && deviceLandscape !== [90, 270].includes(((angle % 360) + 360) % 360)) {
+    if (orientationRetry < ORIENTATION_RETRY_DELAYS.length) {
+      clearTimeout(orientationRetryTimer);
+      orientationRetryTimer = setTimeout(applyOrientation, ORIENTATION_RETRY_DELAYS[orientationRetry++]);
+      return;
+    }
+    angle = null;
+  }
+  orientationRetry = 0;
   if (!wantLandscape) landscapeLock = null;
   else if (landscapeLock === null) landscapeLock = landscapeTarget({ deviceLandscape, angle: angle ?? 0 });
   const body = document.body;
@@ -1159,7 +1179,11 @@ function viewportHeight() {
   return diff > 0 && diff <= 80 ? screenHeight : measured;
 }
 window.addEventListener("resize", applyOrientation);
-window.addEventListener("orientationchange", () => setTimeout(applyOrientation, 50));
+// 左右の横向きの入れ替え（180°）は寸法が変わらず resize が来ないので、向きの変化そのものも見る
+window.addEventListener("orientationchange", applyOrientationSoon);
+if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+  window.screen.orientation.addEventListener("change", applyOrientationSoon);
+}
 window.addEventListener("load", applyOrientation);
 window.addEventListener("pageshow", () => setTimeout(applyOrientation, 100));
 if (window.visualViewport) window.visualViewport.addEventListener("resize", applyOrientation);
