@@ -26,11 +26,104 @@ export function openSheet({ title, body, onClose, kind = "sheet", fixed = false 
     if (e.target === overlay) close();
   });
   document.body.append(overlay);
+  let closed = false;
   function close() {
+    if (closed) return;
+    closed = true;
     overlay.remove();
     if (onClose) onClose();
   }
+  if (kind === "sheet") enableSwipeDown(overlay, box, close);
   return { close, overlay, box };
+}
+
+/**
+ * 下から出すシートを下向きのスワイプで閉じる（§8.1）。
+ * シート内のスクロールが先頭にないときと、上向き・横向きに動かし始めたときはスクロールに任せる。
+ * body を回して横向きに見せているときは、指の動きを body の座標（シートの下向き）に直して測る。
+ */
+function enableSwipeDown(overlay, box, close) {
+  const START = 8; // これだけ下へ動いたらシートを掴む
+  let track = null; // { x, y, t, ax, ay, dragging, last, lastT, v }
+
+  // 画面の座標の移動量を、シートの下向きの成分に直すための単位ベクトル
+  function downAxis() {
+    const tf = getComputedStyle(document.body).transform;
+    if (!tf || tf === "none") return [0, 1];
+    const m = new DOMMatrix(tf);
+    const len = Math.hypot(m.c, m.d) || 1;
+    return [m.c / len, m.d / len];
+  }
+  // 指を置いた場所からシートまでの間に、先頭までスクロールしていない領域があるか
+  function scrolledInside(el) {
+    for (let n = el; n && n !== overlay; n = n.parentElement) {
+      if (n.scrollTop > 0) return true;
+    }
+    return false;
+  }
+
+  box.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 1) { track = null; return; }
+      const t = e.target;
+      if (t.closest("input, select, textarea") || scrolledInside(t)) { track = null; return; }
+      const [ax, ay] = downAxis();
+      const p = e.touches[0];
+      track = { x: p.clientX, y: p.clientY, ax, ay, dragging: false, last: 0, lastT: e.timeStamp, v: 0 };
+    },
+    { passive: true },
+  );
+
+  box.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!track) return;
+      const p = e.touches[0];
+      const dx = p.clientX - track.x;
+      const dy = p.clientY - track.y;
+      const down = dx * track.ax + dy * track.ay; // シートの下向き
+      const side = Math.abs(-dx * track.ay + dy * track.ax); // シートの横向き
+      if (!track.dragging) {
+        if (down < -START / 2 || side > START) { track = null; return; } // 上・横はスクロールに任せる
+        if (down < START || side > down) return;
+        track.dragging = true;
+        track.base = down;
+        box.style.transition = "none";
+        overlay.style.transition = "none";
+      }
+      e.preventDefault();
+      const d = Math.max(0, down - track.base);
+      const dt = e.timeStamp - track.lastT;
+      if (dt > 0) track.v = (d - track.last) / dt;
+      track.last = d;
+      track.lastT = e.timeStamp;
+      box.style.transform = `translateY(${d}px)`;
+      overlay.style.backgroundColor = `rgba(0,0,0,${0.55 * Math.max(0, 1 - d / box.offsetHeight)})`;
+    },
+    { passive: false },
+  );
+
+  function end(e) {
+    if (!track) return;
+    const { dragging, last, lastT } = track;
+    const v = e.timeStamp - lastT > 100 ? 0 : track.v; // 止めてから離したときは弾いたとみなさない
+    track = null;
+    if (!dragging) return;
+    const ease = "transform 0.2s ease-out, background-color 0.2s ease-out";
+    box.style.transition = ease;
+    overlay.style.transition = ease;
+    if (last > Math.min(120, box.offsetHeight * 0.3) || (v > 0.5 && last > 24)) {
+      box.style.transform = `translateY(${box.offsetHeight}px)`;
+      overlay.style.backgroundColor = "rgba(0,0,0,0)";
+      setTimeout(close, 200);
+    } else {
+      box.style.transform = "";
+      overlay.style.backgroundColor = "";
+    }
+  }
+  box.addEventListener("touchend", end);
+  box.addEventListener("touchcancel", end);
 }
 
 /** 選択ボタンの列。value を選ぶと onSelect(value)。 */
